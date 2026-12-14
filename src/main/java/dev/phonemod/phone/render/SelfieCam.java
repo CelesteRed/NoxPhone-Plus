@@ -114,6 +114,7 @@ public final class SelfieCam {
                return false;
             } finally {
                pass = false;
+               releaseClouds(mc);
                acc.phone$setFov(oldFov);
                try { reextract(gr, delta); } catch (Throwable ignored) {}
             }
@@ -139,6 +140,17 @@ public final class SelfieCam {
       float pt = delta.getGameTimeDeltaPartialTick(false);
       ((dev.phonemod.phone.mixin.GameRendererAccessor)gr).phone$extractCamera(delta, pt);
       mc.levelExtractor.extract(delta, cam, pt);
+   }
+
+   /**
+    * Gives the main view fresh cloud data after a phone pass. Clouds keep their offset from the camera in a ring of
+    * three buffers that Minecraft advances only when a frame is shown, and a slot is written without waiting for the
+    * GPU. The main view renders right after this pass in the same frame, so it overwrote the pass's offset before
+    * the pass's clouds were drawn on some frames: the phone's clouds jumped between two places. Advancing the ring
+    * here keeps the two apart; the ring's fences hold each slot until the draw that reads it has run.
+    */
+   private static void releaseClouds(Minecraft mc) {
+      mc.levelRenderer.endFrame();
    }
 
    static void disablePass() {
@@ -251,6 +263,7 @@ public final class SelfieCam {
                   enc = false;
                } finally {
                   pass = false;
+                  releaseClouds(mc);
                   acc.phone$setPosition(oldPos);
                   acc.phone$setRotation(oldY, oldX);
                   acc.phone$setDetached(oldDetached);
