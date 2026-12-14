@@ -1,10 +1,11 @@
-# NoxPhone+ — 1.18.2-plus.10.29 release candidate
+# NoxPhone+ — 1.18.2-plus.10.30 release candidate
 
 Minecraft Java 1.21.11 / Fabric / Java 21. Based on NoxPhone by noxcoded (Nox), with the Plus improvements and selected upstream integration. This is a candidate, not a public release until the final checklist passes. The project retains the original phone mod ID `phone`: install only one version.
 
 ## Highlights
 - Phone and tablet, Camera and Photos, local Music, Maps and waypoints, Statistics, Calculator, Tasks, Notes, Contacts and Messages.
 - Improved phone rendering, microphone processing, media loading and Instacraft reels; SnapCraft restored with snaps, stories, Memories, filters and existing Messages integration.
+- Selfie camera: the shot follows where you look, like a phone held at arm's length. In Selfie mode the arrow keys move your head around the shot to show more of the scene behind you (Shift+Left/Right switches camera modes there). Your hand holds the phone at the side of the shot and moves with it.
 - Videos: optional YouTube ad blocker (Settings > Block YouTube ads, on by default). With Rinku, the browser identifies as Google Chrome, so Google sign-in and YouTube treat it as Chrome instead of an unsupported browser. Holding the phone in third person (F5) no longer darkens the screen edges. Advanced noise suppression (nnnoiseless/DFN3) loads the shipped native libraries again.
 - Connects to the NoxPhone+ relay over verified TLS by default; the original community relay, a self-hosted relay or Local only can be chosen in Settings > Relay Server. Optional authenticated TLS transport. Legacy connections are unencrypted. Optional Videos/YouTube integration uses a compatible Rinku/MCEF installation.
 - Experimental group voice calls and consented limited phone-screen sharing are implemented for the new authenticated relay capability only. They do not work on unmodified Nox relay servers. All participants must use compatible updated clients, be mutual contacts and accept the fixed roster; leaving ends the call. No group camera video, dynamic invites or full desktop/game capture in this candidate. See relay-addon/README.md for private-staging instructions.
