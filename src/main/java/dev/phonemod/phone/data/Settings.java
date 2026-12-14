@@ -52,6 +52,7 @@ public final class Settings {
    public boolean cameraCompatibility;
    public boolean cameraSounds = true;
    public boolean videoAudio = true;
+   public boolean blockYouTubeAds = true;
    public int cameraTimer;
    public int cameraZoom = 1;
    public int videoPreset = 2;

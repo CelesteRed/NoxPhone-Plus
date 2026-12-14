@@ -335,14 +335,15 @@ public final class SettingsApp extends BaseApp {
       this.toggleRow(g, 2, 4, "moon", -10987818, "Dark Mode", () -> s.darkMode, v -> s.darkMode = v);
       this.toggleRow(g, 3, 4, "clock", -7434605, "24-Hour Time", () -> s.use24h, v -> s.use24h = v);
       this.y += 98;
-      this.group(g, 3);
-      this.toggleRow(g, 0, 3, "lock", -7434605, "Lock Screen", () -> s.lockScreen, v -> s.lockScreen = v);
-      this.toggleRow(g, 1, 3, "hand", -27392, "Hold in right hand", () -> s.rightHand, v -> s.rightHand = v);
-      this.row(g, 2, 3, "size", -27392, "Size & Position", "", () -> {
+      this.group(g, 4);
+      this.toggleRow(g, 0, 4, "lock", -7434605, "Lock Screen", () -> s.lockScreen, v -> s.lockScreen = v);
+      this.toggleRow(g, 1, 4, "hand", -27392, "Hold in right hand", () -> s.rightHand, v -> s.rightHand = v);
+      this.toggleRow(g, 2, 4, "globe", -13318311, "Block YouTube ads", () -> s.blockYouTubeAds, v -> s.blockYouTubeAds = v);
+      this.row(g, 3, 4, "size", -27392, "Size & Position", "", () -> {
          this.page = Page.PLACEMENT;
          this.scroll = this.scrollTarget = 0;
       });
-      this.y += 76;
+      this.y += 98;
       this.group(g, 8);
       this.toggleRow(g, 0, 8, "bell", -50384, "Notify when put away", () -> s.notifyWhenAway, v -> s.notifyWhenAway = v);
       this.toggleRow(g, 1, 8, "sound", -53931, "Sounds", () -> s.sounds, v -> s.sounds = v);

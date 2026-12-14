@@ -6,6 +6,7 @@ import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.ui.G;
 import dev.phonemod.phone.call.CallManager;
 import dev.phonemod.phone.web.Web;
+import dev.phonemod.phone.web.YouTubeAdBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -265,6 +266,7 @@ public final class VideosApp extends BaseApp {
             browsing = false;
             return;
         }
+        YouTubeAdBlock.tick(web, Settings.get().blockYouTubeAds);
         if (soundTicks++ % 10 == 0) {
             float volume = Math.clamp(Settings.get().volume, 0f, 1f)
                 * Minecraft.getInstance().options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER);
