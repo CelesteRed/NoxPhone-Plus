@@ -6,7 +6,7 @@ An enhanced, client-side NoxPhone mod for **Minecraft Java 1.21.11, Fabric and J
 
 Install Fabric and Fabric API for Minecraft 1.21.11, then install one compatible phone mod JAR. NoxPhone and NoxPhone+ share the mod ID `phone`, so do not install both. Press K to pull out the phone and J to use it (configurable keybinds).
 
-Local apps are available without connecting to a relay. Settings > Relay Server lets you opt in to community or self-hosted online features. Microphone access, nearby screen sharing, server presence and UDP are off by default on fresh installs. Existing user settings are preserved. See [release notes and troubleshooting](RELEASE-NOTES.md) for details.
+Fresh installs connect to the NoxPhone+ relay (`tls://nox.ender.best:25590`). Settings > Relay Server can switch to the original community relay or a self-hosted relay, and Local only turns phone networking off; local apps work either way. Installs that already chose a relay keep it; installs that never set one get the NoxPhone+ address and keep their Local only setting. Microphone access, nearby screen sharing, server presence and UDP are off by default on fresh installs. Existing user settings are preserved. See [release notes and troubleshooting](RELEASE-NOTES.md) for details.
 
 ## Downloads
 
