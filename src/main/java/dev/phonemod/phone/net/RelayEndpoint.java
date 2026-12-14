@@ -26,6 +26,11 @@ public record RelayEndpoint(String host, int port, boolean tls) {
       return new RelayEndpoint(host, port, "tls".equalsIgnoreCase(scheme));
    }
 
+   /** True when both addresses name the same relay: scheme, host and port ("host" and "tcp://host:25590" match). */
+   public static boolean same(String a, String b) {
+      return canonical(a).equals(canonical(b));
+   }
+
    public static String scope(String address, String legacy) {
       String key = canonical(address);
       if (key.equals(canonical(legacy))) return "";
