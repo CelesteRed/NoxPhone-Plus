@@ -47,7 +47,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import org.joml.Matrix3x2fStack;
 
@@ -251,11 +250,6 @@ public final class PhoneMod implements ClientModInitializer {
          ringShownAt = 0L;
          return;
       }
-      Minecraft mcv = Minecraft.getInstance();
-      if (phone.mode() != Phone.Mode.AWAY && !mcv.options.getCameraType().isFirstPerson()) {
-         g.blit(RenderPipelines.GUI_TEXTURED, Ids.of("textures/ui/vignette.png"), 0, 0, 0.0F, 0.0F, g.guiWidth(), g.guiHeight(), 256, 256, 256, 256);
-      }
-
       if (PhoneHand.overlay()) {
          PhoneHand.renderFlat(g, delta.getGameTimeDeltaPartialTick(false));
       }
