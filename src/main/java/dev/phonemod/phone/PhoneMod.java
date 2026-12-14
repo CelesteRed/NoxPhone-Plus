@@ -57,8 +57,13 @@ public final class PhoneMod implements ClientModInitializer {
    public static KeyMapping CURSOR_KEY;
    public static KeyMapping POINTER_KEY;
    public static KeyMapping LANDSCAPE_KEY;
-   private static final int[] HELD_KEYS = new int[]{263, 262, 265, 264};
-   private static final boolean[] heldDown = new boolean[HELD_KEYS.length];
+   private static final int[] HELD_KEYS = new int[]{
+      InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_UP, InputConstants.KEY_DOWN
+   };
+   /** Ticks each held key has been down (0 = up). A held key repeats after REPEAT_DELAY ticks, then every REPEAT_EVERY. */
+   private static final int[] heldTicks = new int[HELD_KEYS.length];
+   private static final int REPEAT_DELAY = 6;
+   private static final int REPEAT_EVERY = 2;
    private static int statusTimer;
    private static int lastHurt;
    private static boolean wasInWorld;
@@ -201,11 +206,11 @@ public final class PhoneMod implements ClientModInitializer {
 
          for (int i = 0; i < HELD_KEYS.length; i++) {
             boolean down = InputConstants.isKeyDown(mc.getWindow(), HELD_KEYS[i]);
-            if (down && !heldDown[i] && app.wantsHeldKeys()) {
+            int t = down ? ++heldTicks[i] : (heldTicks[i] = 0);
+            boolean fire = t == 1 || t > REPEAT_DELAY && (t - REPEAT_DELAY - 1) % REPEAT_EVERY == 0;
+            if (fire && app.wantsHeldKeys()) {
                app.heldKey(HELD_KEYS[i]);
             }
-
-            heldDown[i] = down;
          }
       }
 
