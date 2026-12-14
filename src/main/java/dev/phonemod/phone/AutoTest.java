@@ -76,6 +76,7 @@ public final class AutoTest {
    }
 
    public static void init() {
+      if (!net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) return;
       if (System.getenv("PHONE_AUTOTEST") != null) {
          boolean buttons = "plus3".equals(System.getenv("PHONE_AUTOTEST"));
          boolean perf = "plus4".equals(System.getenv("PHONE_AUTOTEST"));
