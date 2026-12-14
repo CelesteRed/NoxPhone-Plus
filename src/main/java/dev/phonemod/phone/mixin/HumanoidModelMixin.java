@@ -1,6 +1,7 @@
 package dev.phonemod.phone.mixin;
 
 import dev.phonemod.phone.render.SelfieCam;
+import dev.phonemod.phone.render.SelfiePose;
 import dev.phonemod.phone.render.SelfieView;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,7 +20,17 @@ public abstract class HumanoidModelMixin {
          HumanoidModel<?> m = (HumanoidModel<?>)(Object)this;
          boolean left = SelfieView.phoneLeft();
          ModelPart arm = left ? m.leftArm : m.rightArm;
-         if (SelfieCam.inPass()) {
+         if (SelfieCam.inPass() && !SelfieCam.passFlat) {
+            // keep the face on the lens and reach the hand up to the phone
+            ModelPart head = m.head;
+            head.xRot = (float)Math.toRadians(SelfieCam.passPitch);
+            double[] grip = SelfiePose.grip(head.x, head.y, head.z, head.xRot, head.yRot, left ? 1.0 : -1.0,
+               SelfieCam.passSide, SelfieCam.passDown, SelfieCam.passFwd);
+            double[] pose = SelfiePose.arm(arm.x, arm.y, arm.z, grip);
+            arm.xRot = (float)pose[0];
+            arm.yRot = (float)pose[1];
+            arm.yScale = (float)pose[2];
+         } else if (SelfieCam.inPass()) {
             arm.xRot = (float) (-Math.PI / 2) + SelfieCam.armDown();
             arm.yRot = m.head.yRot + (left ? -SelfieCam.armOut() : SelfieCam.armOut());
             arm.yScale = SelfieCam.passFov > 85.0F ? SelfieCam.WIDE_STRETCH : 1.0F;

@@ -91,6 +91,7 @@ public class VoiceChecks {
       LocalAudioChecks.run();
       NeuralChecks.run();
       dev.phonemod.phone.render.PlacementChecks.run();
+      dev.phonemod.phone.render.SelfiePoseChecks.run();
       dev.phonemod.lab.ChecklistChecks.run();
       CallChecks.run();
       dev.phonemod.phone.call.GroupAudioChecks.run();
