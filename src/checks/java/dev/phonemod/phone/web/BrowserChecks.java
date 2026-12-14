@@ -15,6 +15,22 @@ public final class BrowserChecks {
       assert engine.open() && engine.width() == 810 && engine.height() == 960;
       engine.load("https://vimeo.com");
       assert engine.url().equals("https://vimeo.com") && created == 1;
+      // ad blocker: only YouTube pages, injected once per load, never calls out, can be switched off
+      assert YouTubeAdBlock.applies("https://m.youtube.com/watch?v=x") && YouTubeAdBlock.applies("https://youtu.be/x");
+      assert !YouTubeAdBlock.applies("https://vimeo.com") && !YouTubeAdBlock.applies("https://youtube.com.evil.example/") && !YouTubeAdBlock.applies(null);
+      assert YouTubeAdBlock.SCRIPT.contains("__npAdb") && !YouTubeAdBlock.SCRIPT.contains("http") && !YouTubeAdBlock.SCRIPT.contains("fetch(") && !YouTubeAdBlock.SCRIPT.contains("XMLHttpRequest");
+      YouTubeAdBlock.reset();
+      engine.load("https://m.youtube.com/watch?v=x");
+      scripts = 0;
+      YouTubeAdBlock.tick(engine, false);
+      assert scripts == 0;
+      YouTubeAdBlock.tick(engine, true);
+      YouTubeAdBlock.tick(engine, true);
+      assert scripts == 1;
+      engine.load("https://vimeo.com");
+      scripts = 0;
+      YouTubeAdBlock.tick(engine, true);
+      assert scripts == 0;
       engine.close();
       engine.close();
       assert closed == 1 && !engine.open();
@@ -25,7 +41,7 @@ public final class BrowserChecks {
       System.out.println("PASS video URL policy, simulated browser reuse, cleanup and resize failure");
    }
 
-   private static int created, closed;
+   private static int created, closed, scripts;
    private String url;
    public static boolean isInitialized() { return true; }
    public static BrowserChecks createBrowser(String url, boolean transparent, int w, int h) {
@@ -45,7 +61,7 @@ public final class BrowserChecks {
    public boolean canGoBack() { return false; }
    public void goBack() {}
    public void reload() {}
-   public void executeJavaScript(String code, String origin, int line) {}
+   public void executeJavaScript(String code, String origin, int line) { scripts++; }
    public void sendMouseMove(int x, int y) {}
    public void sendMousePress(int x, int y, int button) {}
    public void sendMouseRelease(int x, int y, int button) {}

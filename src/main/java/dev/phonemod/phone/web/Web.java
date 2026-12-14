@@ -48,6 +48,7 @@ public final class Web {
     /** the browser, or null when Rinku isn't installed (or failed to start) */
     public static void closeExisting() {
         if (engine != null) engine.close();
+        YouTubeAdBlock.reset();
     }
 
     public static Engine engine() {
