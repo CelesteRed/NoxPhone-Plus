@@ -21,11 +21,11 @@ public abstract class HumanoidModelMixin {
          boolean left = SelfieView.phoneLeft();
          ModelPart arm = left ? m.leftArm : m.rightArm;
          if (SelfieCam.inPass() && !SelfieCam.passFlat && SelfieCam.passShot != null) {
-            // keep the face on the lens and bring the hand into the lower middle of the shot
+            // keep the face on the lens; the hand grips the phone beside the lens, so the arm leaves the shot on the
+            // holding side and moves with the phone
             ModelPart head = m.head;
             head.xRot = (float)Math.toRadians(SelfieCam.passPitch);
-            double[] shoulder = SelfiePose.fromModel(new double[]{arm.x, arm.y, arm.z}, head.x, head.y, head.z, head.yRot);
-            double[] hand = SelfiePose.toModel(SelfieCam.passShot.hand(left ? 1.0 : -1.0, shoulder), head.x, head.y, head.z, head.yRot);
+            double[] hand = SelfiePose.toModel(SelfieCam.passShot.grip(left ? 1.0 : -1.0), head.x, head.y, head.z, head.yRot);
             double[] pose = SelfiePose.arm(arm.x, arm.y, arm.z, hand);
             arm.xRot = (float)pose[0];
             arm.yRot = (float)pose[1];
