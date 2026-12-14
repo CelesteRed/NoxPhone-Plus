@@ -26,6 +26,32 @@ public record RelayEndpoint(String host, int port, boolean tls) {
       return new RelayEndpoint(host, port, "tls".equalsIgnoreCase(scheme));
    }
 
+   /**
+    * True when the address names no transport (no tls:// or tcp://). Such a relay is tried over verified TLS first and
+    * uses the legacy transport only when it does not speak TLS, so "relay.example.net" reaches a TLS relay too.
+    */
+   public static boolean automatic(String input) {
+      return input != null && !input.contains("://");
+   }
+
+   /** The same relay over TLS. */
+   public RelayEndpoint secure() {
+      return new RelayEndpoint(host, port, true);
+   }
+
+   /**
+    * True when a TLS handshake failed because the relay does not speak TLS: it closed, reset, timed out or answered
+    * with something else. False when its certificate or host name was rejected; that never falls back.
+    */
+   public static boolean notTls(Throwable failure) {
+      for (Throwable t = failure; t != null; t = t.getCause()) {
+         if (t instanceof java.security.cert.CertificateException || t instanceof java.security.cert.CertPathValidatorException
+             || t instanceof java.security.cert.CertPathBuilderException) return false;
+      }
+      return failure instanceof javax.net.ssl.SSLException || failure instanceof java.io.EOFException
+         || failure instanceof java.net.SocketException || failure instanceof java.net.SocketTimeoutException;
+   }
+
    /** True when both addresses name the same relay: scheme, host and port ("host" and "tcp://host:25590" match). */
    public static boolean same(String a, String b) {
       return canonical(a).equals(canonical(b));

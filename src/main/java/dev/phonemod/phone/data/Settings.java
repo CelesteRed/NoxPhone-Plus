@@ -13,8 +13,6 @@ import java.util.Map;
 import java.util.Set;
 
 public final class Settings {
-   /** The relay phones use unless the player picks another one in Settings > Relay Server. */
-   public static final String NOX_RELAY = "tls://nox.ender.best:25590";
    private static volatile Settings instance;
    private int privacyVersion;
    private transient boolean backupPending;
@@ -26,12 +24,11 @@ public final class Settings {
 
    public String relayScope() { return relayScope; }
 
-   /** Short label for a relay address: the NoxPhone+ relay, the original community relay, or the address itself. */
+   /** Short label for a relay address: the default (community) relay, or the address itself. */
    public static String relayName(String address) {
       if (address == null || address.isBlank()) return "Not set";
-      if (dev.phonemod.phone.net.RelayEndpoint.same(address, NOX_RELAY)) return "NoxPhone+";
       String community = communityRelay();
-      if (!community.isEmpty() && dev.phonemod.phone.net.RelayEndpoint.same(address, community)) return "Community (original)";
+      if (!community.isEmpty() && dev.phonemod.phone.net.RelayEndpoint.same(address, community)) return "Default";
       return address;
    }
 
@@ -169,23 +166,12 @@ public final class Settings {
       return s == null ? load() : s;
    }
 
-   // Fresh installs connect to the NoxPhone+ relay. Legacy deserialization keeps user preferences.
+   // Fresh installs are neutral and local-only. Legacy deserialization keeps user preferences.
    static Settings fresh() {
       Settings s = new Settings();
-      s.relay = NOX_RELAY;
+      s.offlineMode = true;
       s.cameraQuality = s.videoPreset = 1;
       return s;
-   }
-
-   /**
-    * Installs that never had a relay get the NoxPhone+ address. Local only stays as the player left it.
-    * The address also becomes the legacy scope, so data saved without a relay stays visible.
-    */
-   boolean adoptDefaultRelay() {
-      if (relay == null) relay = "";
-      if (!relay.isBlank() || legacyRelay != null && !legacyRelay.isBlank()) return false;
-      relay = legacyRelay = NOX_RELAY;
-      return true;
    }
 
    private static synchronized Settings load() {
@@ -232,12 +218,12 @@ public final class Settings {
             instance.lockColor = -1;
          }
 
-         boolean adopted = instance.adoptDefaultRelay();
+         if (instance.relay == null) instance.relay = "";
          boolean newScope = instance.legacyRelay == null;
          if (newScope) instance.legacyRelay = instance.relay;
          instance.relayScope = dev.phonemod.phone.net.RelayEndpoint.scope(instance.relay, instance.legacyRelay);
          Settings.instance = instance;
-         if (newScope || adopted) instance.save();
+         if (newScope) instance.save();
       }
 
       return instance;
@@ -298,7 +284,7 @@ public final class Settings {
       static final String ADDRESS = readCommunityRelay();
    }
 
-   /** The original NoxPhone community relay, offered as an alternative in Settings > Relay Server. */
+   /** The original NoxPhone community relay: the default offered in Developer Options > Backend > Relay Address. */
    public static String communityRelay() {
       return Community.ADDRESS;
    }

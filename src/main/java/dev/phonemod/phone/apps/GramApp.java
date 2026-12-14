@@ -223,7 +223,7 @@ public final class GramApp extends BaseApp {
 
    private static String relayProblem() {
       if (!RelayClient.get().connected()) {
-         return "Not connected to the phone relay, so Instacraft can't load. Check Settings > Relay Server.";
+         return "Not connected to the phone relay, so Instacraft can't load. Check Settings > Developer Options > Relay Address.";
       } else {
          return Net.welcomed && !Net.relayAtLeast("1.10.0")
             ? "This server's PhoneRelay plugin is out of date, so posts and profiles can't load. Update it to 1.10.2 or newer (and remove any older PhoneRelay jars from the plugins folder)."

@@ -5,26 +5,18 @@ import dev.phonemod.phone.apps.SettingsApp;
 public class SettingsChecks {
    public static void run() throws Exception {
       Settings fresh=Settings.fresh();
-      assert !fresh.offlineMode && fresh.relay.equals(Settings.NOX_RELAY) && fresh.relayAllowed();
-      assert !fresh.adoptDefaultRelay() && fresh.relay.equals(Settings.NOX_RELAY);
+      assert fresh.offlineMode && fresh.relay.isEmpty() && !fresh.relayAllowed();
       assert !fresh.allowMic && !fresh.shareServer && !fresh.shareScreen && !fresh.callUdp && !fresh.showFps;
       assert fresh.profile == Settings.Profile.AUTOMATIC && fresh.cameraQuality==1 && fresh.videoPreset==1;
       assert fresh.inputDevice.isEmpty() && fresh.outputDevice.isEmpty() && fresh.installed.isEmpty();
-      System.out.println("PASS clean release defaults, NoxPhone+ relay, microphone and sharing opt-in");
-      Settings neverSet = Json.GSON.fromJson("{\"offlineMode\":true,\"relay\":\"\",\"legacyRelay\":\"\"}", Settings.class);
-      assert neverSet.adoptDefaultRelay() && neverSet.relay.equals(Settings.NOX_RELAY) && neverSet.offlineMode;
-      assert Json.GSON.toJsonTree(neverSet).getAsJsonObject().get("legacyRelay").getAsString().equals(Settings.NOX_RELAY);
-      Settings noField = Json.GSON.fromJson("{\"darkMode\":true}", Settings.class);
-      assert noField.adoptDefaultRelay() && noField.relay.equals(Settings.NOX_RELAY);
-      Settings community = Json.GSON.fromJson("{\"relay\":\"" + Settings.communityRelay() + "\"}", Settings.class);
-      assert !community.adoptDefaultRelay() && community.relay.equals(Settings.communityRelay());
-      Settings cleared = Json.GSON.fromJson("{\"offlineMode\":true,\"relay\":\"\",\"legacyRelay\":\"relay.example.net:25590\"}", Settings.class);
-      assert !cleared.adoptDefaultRelay() && cleared.relay.isEmpty() && cleared.offlineMode;
-      assert !Settings.communityRelay().isEmpty() && Settings.relayName(Settings.communityRelay()).equals("Community (original)");
-      assert Settings.relayName("tls://NOX.ender.best:25590").equals("NoxPhone+") && Settings.relayName("").equals("Not set");
-      assert Settings.relayName("relay.example.net:25590").equals("relay.example.net:25590");
-      assert !dev.phonemod.phone.net.RelayEndpoint.same(Settings.NOX_RELAY, "nox.ender.best:25590");
-      System.out.println("PASS NoxPhone+ relay adopted only when no relay was chosen; community relay stays selectable");
+      System.out.println("PASS clean release defaults, local-only, microphone and sharing opt-in");
+      // Developer Options > Backend > Relay Address offers the community relay as the default; any other relay can be typed
+      assert !Settings.communityRelay().isEmpty() && Settings.relayName(Settings.communityRelay()).equals("Default");
+      assert Settings.relayName("tcp://" + Settings.communityRelay()).equals("Default") && Settings.relayName("").equals("Not set");
+      assert Settings.relayName("nox.ender.best").equals("nox.ender.best");
+      Settings neverSet = Json.GSON.fromJson("{\"offlineMode\":true,\"relay\":\"\"}", Settings.class);
+      assert neverSet.relay.isEmpty() && neverSet.offlineMode && !neverSet.relayAllowed();
+      System.out.println("PASS community relay offered as the default; no relay is chosen for the player");
       var path = java.nio.file.Files.createTempDirectory("phone-settings");
       var file = path.resolve("settings.json");
       String legacy = "{\"shareServer\":true,\"darkMode\":true}";
