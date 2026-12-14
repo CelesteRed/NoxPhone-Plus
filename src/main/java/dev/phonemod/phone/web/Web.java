@@ -30,6 +30,8 @@ public final class Web {
         void key(int key, int modifiers);
         void type(char c);
         void close();
+        /** once per game tick while browsing (finishes setting up a new browser) */
+        void tick();
     }
 
     public static final String MOD_ID = "rinku";
