@@ -485,7 +485,7 @@ public final class Phone {
 
    public static void playSound(SoundEvent sound, float pitch, float volume) {
       if (Settings.get().sounds) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(sound), pitch, volume));
       }
    }
 

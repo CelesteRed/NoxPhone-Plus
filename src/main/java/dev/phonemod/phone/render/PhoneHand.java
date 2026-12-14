@@ -221,9 +221,9 @@ public final class PhoneHand {
          AvatarRenderer<?> renderer = (AvatarRenderer<?>)mc.getEntityRenderDispatcher().getRenderer(player);
          Identifier skin = player.getSkin().body().texturePath();
          if (arm == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(ps, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+            renderer.submitRightHand(ps, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
          } else {
-            renderer.renderLeftHand(ps, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+            renderer.submitLeftHand(ps, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
          }
       }
    }

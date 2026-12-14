@@ -182,7 +182,7 @@ public final class SelfieCam {
                   Pose pose = player.getPose();
                   boolean flat = player.isFallFlying() || pose == Pose.SWIMMING;
                   float pitch = flat
-                     ? Mth.clamp(player.getViewXRot(pt), -50.0F, 50.0F)
+                     ? Math.clamp(player.getViewXRot(pt), -50.0F, 50.0F)
                      : (float)SelfiePose.clampPitch(player.getViewXRot(pt));
                   double pr = Math.toRadians(pitch);
                   Vec3 fwd = new Vec3(-Math.sin(r) * Math.cos(pr), -Math.sin(pr), Math.cos(r) * Math.cos(pr));
@@ -232,7 +232,7 @@ public final class SelfieCam {
                   float camYaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
                   float camPitch = (float)(-Math.toDegrees(Math.atan2(aim.y, Math.sqrt(aim.x * aim.x + aim.z * aim.z))));
                   acc.phone$setPosition(pos);
-                  acc.phone$setRotation(camYaw, Mth.clamp(camPitch, -89.0F, 89.0F));
+                  acc.phone$setRotation(camYaw, Math.clamp(camPitch, -89.0F, 89.0F));
                   acc.phone$setDetached(true);
                   passFov = SelfieView.call && !SelfieView.camera ? 96.0F : FOV;
                   pass = true;

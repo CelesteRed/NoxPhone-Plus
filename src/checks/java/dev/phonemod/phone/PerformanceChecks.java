@@ -527,7 +527,7 @@ public final class PerformanceChecks {
          return;
       }
       System.out.println("[perf] pid " + ProcessHandle.current().pid());
-      HudElementRegistry.addLast(Ids.of("perf_check"), (g, delta) -> frames++);
+      HudElementRegistry.addLast(Ids.of("perf_check"), g -> frames++);
       step(null, mc -> Phone.get().putAway(), null, 60, 0);
       sample("closed");
       step(null, mc -> {

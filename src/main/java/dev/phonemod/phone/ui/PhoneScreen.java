@@ -13,7 +13,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
 
@@ -34,11 +35,17 @@ public final class PhoneScreen extends Screen {
    }
 
    @Override
-   public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+   public void extractBackground(GuiGraphicsExtractor g) {
    }
 
    @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor g) {
+      // 26.4: the mouse and frame time aren't passed in any more
+      var win = this.minecraft.getWindow();
+      int mouseX = (int)this.minecraft.mouseHandler.getScaledXPos(win);
+      int mouseY = (int)this.minecraft.mouseHandler.getScaledYPos(win);
+      DeltaTracker dt = dev.phonemod.phone.render.PhoneScreenTexture.delta;
+      float partialTick = dt == null ? 1.0F : dt.getGameTimeDeltaPartialTick(false);
       if (this.minecraft.level == null) {
          Settings s = Settings.get();
          float k = Math.min((this.width - 12F) / G.screenW, (this.height - 12F) / G.screenH) * s.focusSize / 100F;
@@ -62,7 +69,7 @@ public final class PhoneScreen extends Screen {
             double ms = this.minecraft.getWindow().getGuiScale();
             float size = (float)(22.0 / ms);
             g.blit(
-               RenderPipelines.GUI_TEXTURED,
+               GuiPipeline.TEXTURED,
                Ids.of("textures/ui/cursor.png"),
                mouseX,
                mouseY,

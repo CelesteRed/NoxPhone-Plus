@@ -828,7 +828,7 @@ public final class AutoTest {
    private static void press(Screen screen, String key) {
       for (GuiEventListener child : screen.children()) {
          if (child instanceof AbstractButton b && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
-            b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0, false));
             log("pressed " + key);
             return;
          }

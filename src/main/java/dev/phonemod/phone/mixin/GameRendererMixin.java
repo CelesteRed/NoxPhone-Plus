@@ -18,6 +18,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "extract(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At("HEAD"))
     private void phone$keepDelta(DeltaTracker delta, boolean renderLevel, CallbackInfo ci) {
         phone$delta = delta;
+        PhoneScreenTexture.delta = delta;
     }
 
     /** before the world is drawn: draw the phone's screen and copy it into the phone's texture */
