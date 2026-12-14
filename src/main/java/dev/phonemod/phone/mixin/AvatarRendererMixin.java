@@ -30,6 +30,14 @@ public abstract class AvatarRendererMixin {
                state.rightArmPose = ArmPose.EMPTY;
             }
 
+            if (!SelfieCam.passFlat && !entity.isPassenger()) {
+               // face the phone like a real selfie: turn the body to where the head looks, so the holding shoulder
+               // stays beside the face and its arm never crosses it (a rider keeps the mount's body turn)
+               float head = state.isUpsideDown ? -state.yRot : state.yRot;
+               state.bodyRot += head;
+               state.yRot = 0.0F;
+            }
+
             state.id = -2147483641;
             state.nameTag = null;
             return;
