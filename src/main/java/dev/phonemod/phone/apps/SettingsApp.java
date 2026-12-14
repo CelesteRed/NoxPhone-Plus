@@ -296,7 +296,7 @@ public final class SettingsApp extends BaseApp {
       g.text(g.ellipsize(rc.stateText(), G.W - 70, 0.55F), 50.0F, this.y + 21, rc.connected() ? -13577896 : -50384, 0.55F);
       this.y += 46;
       this.group(g, 4);
-      this.row(g, 0, 4, "wifi", -16087809, "Relay Server", s.relay.isEmpty() ? "Not set" : s.relay, () -> {
+      this.row(g, 0, 4, "wifi", -16087809, "Relay Server", Settings.relayName(s.relay), () -> {
          this.page = SettingsApp.Page.RELAY;
          this.relayField.text = Settings.get().relay;
          this.relayField.focused = true;
@@ -998,16 +998,21 @@ public final class SettingsApp extends BaseApp {
          relayError = null;
          this.relayField.focused = false;
       });
-      this.button(g, "Use community address", 10, y + 56, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
+      this.button(g, "NoxPhone+ relay (default)", 10, y + 56, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
+         this.relayField.text = Settings.NOX_RELAY;
+         this.relayField.focused = true;
+         relayError = null;
+      });
+      this.button(g, "Original community relay", 10, y + 78, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
          this.relayField.text = Settings.communityRelay();
          this.relayField.focused = true;
          relayError = null;
       });
       RelayClient rc = RelayClient.get();
-      g.text(g.ellipsize(relayError == null ? rc.stateText() : relayError, G.W - 32, 0.6F), 16.0F, y + 81,
+      g.text(g.ellipsize(relayError == null ? rc.stateText() : relayError, G.W - 32, 0.6F), 16.0F, y + 103,
          relayError == null && rc.connected() ? -13577896 : Theme.sub(), 0.6F);
-      int ty = y + 97;
-      for (String l : g.wrap("Local only disables phone network features. Use tls://host:port for a verified TLS relay. Legacy host:port is unencrypted. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
+      int ty = y + 119;
+      for (String l : g.wrap("NoxPhone+ is the default relay and uses verified TLS. The original community relay is run by a third party and is unencrypted. Pick one, then Save and connect. Local only disables phone network features. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
          g.text(l, 16.0F, ty, Theme.sub(), 0.55F);
          ty += 8;
       }
