@@ -24,10 +24,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
-public final class PhoneScreenTexture extends AbstractTexture {
+public final class PhoneScreenTexture {
+   private GpuTexture texture;
+   private GpuTextureView textureView;
+   /** 26.4's texture manager only loads textures through providers: this one points at our texture */
+   private final dev.phonemod.phone.media.TexHandle handle = new dev.phonemod.phone.media.TexHandle();
+   /** the frame's timing (26.4's screens and HUD elements don't get it) */
+   public static volatile DeltaTracker delta;
    public static final Identifier ID = Ids.of("dyn/phone_screen");
    private static PhoneScreenTexture instance;
    public static boolean flipV = true;
@@ -55,7 +60,7 @@ public final class PhoneScreenTexture extends AbstractTexture {
    public static PhoneScreenTexture get() {
       if (instance == null) {
          instance = new PhoneScreenTexture();
-         Minecraft.getInstance().getTextureManager().register(ID, instance);
+         instance.handle.register(ID);
       }
 
       return instance;
@@ -91,7 +96,8 @@ public final class PhoneScreenTexture extends AbstractTexture {
          this.texture = device.createTexture(() -> "Phone screen", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_TEXTURE_BINDING,
             GpuFormat.RGBA8_UNORM, nw, nh, 1, 1);
          this.textureView = device.createTextureView(this.texture);
-         this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+         this.handle.view = this.textureView;
+         this.handle.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
          this.w = nw;
          this.h = nh;
       }

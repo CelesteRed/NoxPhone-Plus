@@ -113,10 +113,10 @@ public final class PhoneMod implements ClientModInitializer {
             dev.phonemod.phone.web.Web.closeExisting();
          });
          ClientTickEvents.END_CLIENT_TICK.register(PhoneMod::tick);
-         HudElementRegistry.addLast(Ids.of("phone"), PhoneMod::renderHud);
-         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> (g, d) -> {
+         HudElementRegistry.addLast(Ids.of("phone"), g -> renderHud(g, dev.phonemod.phone.render.PhoneScreenTexture.delta));
+         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> g -> {
             if (!(Minecraft.getInstance().gui.screen() instanceof PhoneScreen)) {
-               old.extractRenderState(g, d);
+               old.extractRenderState(g);
             }
          });
          AutoTest.init();
@@ -251,7 +251,7 @@ public final class PhoneMod implements ClientModInitializer {
          return;
       }
       if (PhoneHand.overlay()) {
-         PhoneHand.renderFlat(g, delta.getGameTimeDeltaPartialTick(false));
+         PhoneHand.renderFlat(g, delta == null ? 1.0F : delta.getGameTimeDeltaPartialTick(false));
       }
 
       if (phone.mode() == Phone.Mode.AWAY) {

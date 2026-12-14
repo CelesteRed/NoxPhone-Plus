@@ -9,7 +9,7 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.FontDescription.Resource;
@@ -86,18 +86,18 @@ public final class G {
          pose.pushMatrix();
          pose.translate(c[0], c[1]);
          pose.scale(r / 128.0F, r / 128.0F);
-         this.g.blit(RenderPipelines.GUI_TEXTURED, MASK, 0, 0, c[2], c[3], 128, 128, 128, 128, 256, 256, argb);
+         this.g.blit(GuiPipeline.TEXTURED, MASK, 0, 0, c[2], c[3], 128, 128, 128, 128, 256, 256, argb);
          pose.popMatrix();
       }
    }
 
    private void corner(int x, int y, int r, int u, int v, int argb) {
-      this.g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, x, y, u, v, r, r, 128, 128, 256, 256, argb);
+      this.g.blit(GuiPipeline.TEXTURED, CIRCLE, x, y, u, v, r, r, 128, 128, 256, 256, argb);
    }
 
    public void circle(int cx, int cy, int r, int argb) {
       if (r > 0) {
-         this.g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, cx - r, cy - r, 0.0F, 0.0F, r * 2, r * 2, 256, 256, 256, 256, argb);
+         this.g.blit(GuiPipeline.TEXTURED, CIRCLE, cx - r, cy - r, 0.0F, 0.0F, r * 2, r * 2, 256, 256, 256, 256, argb);
       }
    }
 
@@ -317,7 +317,7 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / texW, h / texH);
-      this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH);
+      this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH);
       pose.popMatrix();
    }
 
@@ -326,7 +326,7 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / texW, h / texH);
-      this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH, texW, texH, argb);
+      this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH, texW, texH, argb);
       pose.popMatrix();
    }
 
@@ -335,7 +335,7 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / rw, h / rh);
-      this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, u, v, rw, rh, texW, texH);
+      this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, u, v, rw, rh, texW, texH);
       pose.popMatrix();
    }
 
@@ -376,7 +376,7 @@ public final class G {
          float u = (texW - rw) / 2.0F;
          float v = (texH - rh) / 2.0F;
          this.clip(x, y + r, w, h - 2 * r);
-         this.g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+         this.g.blit(GuiPipeline.TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
          this.unclip();
 
          for (int j = 0; j < r; j++) {
@@ -385,7 +385,7 @@ public final class G {
 
             for (int row : new int[]{y + j, y + h - 1 - j}) {
                this.clip(x + ix, row, w - 2 * ix, 1);
-               this.g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+               this.g.blit(GuiPipeline.TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
                this.unclip();
             }
          }
