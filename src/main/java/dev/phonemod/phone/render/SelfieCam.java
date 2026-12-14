@@ -36,9 +36,30 @@ public final class SelfieCam {
    /** Selfie pose of the current front pass, shared with the model so camera, head and arm agree. */
    public static boolean passFlat;
    public static double passPitch;
-   public static double passSide;
-   public static double passDown;
-   public static double passFwd;
+   /** Camera placement of the current pass in camera space at scale 1 (see {@link SelfiePose}). */
+   public static SelfiePose.Shot passShot;
+   /** Selfie framing in arrow steps: the head sits this many steps right/up of centre in the preview. */
+   private static int frameX;
+   private static int frameY;
+
+   public static int frameX() {
+      return frameX;
+   }
+
+   public static int frameY() {
+      return frameY;
+   }
+
+   /** Moves the head {@code dx} steps right and {@code dy} steps up in the selfie preview; false at the limit. */
+   public static boolean nudgeFrame(int dx, int dy) {
+      int x = SelfiePose.clampFrame(frameX + dx);
+      int y = SelfiePose.clampFrame(frameY + dy);
+      boolean moved = x != frameX || y != frameY;
+      frameX = x;
+      frameY = y;
+      return moved;
+   }
+
    private static long lastBack;
 
    public static float focusAmount() {
@@ -192,19 +213,22 @@ public final class SelfieCam {
                         .add(Math.sin(t * 1.7) * shake, Math.sin(t * 2.3) * shake, Math.cos(t * 1.3) * shake);
                      aim = eye.add(up.scale(-0.04 * s)).subtract(pos);
                   } else {
-                     // orbit the head centre: the phone rises over the head when looking up and drops when looking down
-                     double[] c = SelfiePose.camera(pitch, side * sideD, downD, fwdD, s);
+                     // orbit the head centre: the phone rises over the head when looking up and drops when looking down;
+                     // arrow framing slides the phone in its own image plane
+                     float fov = SelfieView.call && !SelfieView.camera ? 96.0F : FOV;
+                     double aspect = SelfieView.width() / (double)Math.max(1, SelfieView.height());
+                     SelfiePose.Shot shot = SelfiePose.shot(pitch, side * sideD, downD, fwdD, 1.0, frameX, frameY, fov, aspect);
+                     double[] c = shot.pos();
+                     double[] g = shot.target();
                      Vec3 hf = new Vec3(-Math.sin(r), 0.0, Math.cos(r));
-                     Vec3 look = eye.add(left.scale(c[3])).add(0.0, c[4], 0.0).add(hf.scale(c[5]));
-                     pos = eye.add(left.scale(c[0])).add(0.0, c[1], 0.0).add(hf.scale(c[2]))
+                     Vec3 look = eye.add(left.scale(g[0] * s)).add(0.0, g[1] * s, 0.0).add(hf.scale(g[2] * s));
+                     pos = eye.add(left.scale(c[0] * s)).add(0.0, c[1] * s, 0.0).add(hf.scale(c[2] * s))
                         .add(Math.sin(t * 1.7) * shake, Math.sin(t * 2.3) * shake, Math.cos(t * 1.3) * shake);
                      aim = look.subtract(pos);
+                     passShot = shot;
                   }
                   passFlat = flat;
                   passPitch = pitch;
-                  passSide = side * sideD;
-                  passDown = downD;
-                  passFwd = fwdD;
                   float camYaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
                   float camPitch = (float)(-Math.toDegrees(Math.atan2(aim.y, Math.sqrt(aim.x * aim.x + aim.z * aim.z))));
                   acc.phone$setPosition(pos);
