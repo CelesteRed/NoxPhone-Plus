@@ -80,7 +80,7 @@ public final class PhoneMesh {
       float bw = w - 10.0F * s;
       float bh = h - 10.0F * s;
       float[][] bezel = outline(bw, bh, Math.max(0.5F, -1.0F) * s, 4);
-      collector.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (pose, vc) -> {
+      collector.submitCustomGeometry(ps, RenderTypes.entityCutout(WHITE), (pose, vc) -> {
          fan(pose, vc, outer, zf, caseC, light, 0.0F, 0.0F, 1.0F, false);
          fan(pose, vc, bezel, zf + 8.0E-4F, -16053492, light, 0.0F, 0.0F, 1.0F, false);
          fan(pose, vc, outer, zb, back, light, 0.0F, 0.0F, -1.0F, true);

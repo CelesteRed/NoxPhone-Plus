@@ -2,18 +2,17 @@ package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.media.DynImage;
 import dev.phonemod.phone.media.Images;
-import dev.phonemod.phone.mixin.GameRendererAccessor;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -21,7 +20,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.fog.FogRenderer.FogMode;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -88,7 +86,7 @@ public final class SelfieView {
       if (player != null) {
          float pt = delta.getGameTimeDeltaPartialTick(false);
          if (SelfieCam.usable()) try {
-            RenderTarget main = mc.getMainRenderTarget();
+            RenderTarget main = mc.gameRenderer.mainRenderTarget();
             int ph = main.height;
             int pw = main.width;
             ensure(pw, ph);
@@ -101,7 +99,7 @@ public final class SelfieView {
          }
 
          try {
-            RenderTarget main = mc.getMainRenderTarget();
+            RenderTarget main = mc.gameRenderer.mainRenderTarget();
             int gs = mc.getWindow().getGuiScale();
             int ph = Math.min(1920, main.height);
             int pw = Math.min(main.width, Math.round(ph * 9.0F / 16.0F));
@@ -120,10 +118,9 @@ public final class SelfieView {
                background.set(p.argb(), p.w(), p.h());
             }
 
-            GameRendererAccessor acc = (GameRendererAccessor)gameRenderer;
-            GuiRenderState state = acc.phone$guiRenderState();
+            GuiRenderState state = PhoneGui.state();
             state.reset();
-            GuiGraphics gg = new GuiGraphics(mc, state, -1, -1);
+            GuiGraphicsExtractor gg = new GuiGraphicsExtractor(mc, state, -1, -1);
             if (background.ready()) {
                gg.blit(background.id, 0, 0, bw, bh, 1.0F, 0.0F, 0.0F, 1.0F);
                gg.fill(0, 0, bw, bh, 570425344);
@@ -165,12 +162,12 @@ public final class SelfieView {
             float eye = player.getEyeHeight() / Math.max(0.01F, player.getScale());
             Vector3f translate = new Vector3f(side * TX, eye - 0.12F, 0.0F);
             Quaternionf look = new Quaternionf().rotateX((float)Math.toRadians(TILT + bob));
-            gg.submitEntityRenderState(rs, scale, translate, new Quaternionf().rotateZ((float) Math.PI).mul(look), look, 0, 0, bw, bh);
-            acc.phone$guiRenderer().render(acc.phone$fogRenderer().getBuffer(FogMode.NONE));
+            gg.entity(rs, scale, translate, new Quaternionf().rotateZ((float) Math.PI).mul(look), look, 0, 0, bw, bh);
+            PhoneGui.renderer(gameRenderer).render();
             state.reset();
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             enc.copyTextureToTexture(main.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, main.height - ph, pw, ph);
-            enc.clearColorAndDepthTextures(main.getColorTexture(), 0, main.getDepthTexture(), 1.0);
+            enc.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), main.getDepthTexture(), 1.0);
             valid = true;
          } catch (Throwable var28) {
             valid = false;
@@ -192,7 +189,7 @@ public final class SelfieView {
          }
 
          SelfieCam.resetSelfie();
-         target = new TextureTarget("Phone selfie", w, h, false);
+         target = new TextureTarget("Phone selfie", w, h, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
          if (tex == null) {
             tex = new SelfieView.Tex();
             Minecraft.getInstance().getTextureManager().register(ID, tex);

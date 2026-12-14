@@ -282,9 +282,9 @@ public final class NotesApp extends BaseApp {
       if (this.editing == null) {
          return this.search.key(key, mods);
       } else if (!this.confirmDelete) {
-         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+         boolean ctrl = (mods & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0 || (mods & com.mojang.blaze3d.platform.InputConstants.MOD_SUPER) != 0;
          switch (key) {
-            case 86:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_V:
                if (ctrl) {
                   String c = Minecraft.getInstance().keyboardHandler.getClipboard();
                   if (c != null) {
@@ -292,14 +292,14 @@ public final class NotesApp extends BaseApp {
                   }
                }
                break;
-            case 256:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE:
                this.closeNote();
                break;
-            case 257:
-            case 335:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_RETURN:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER:
                this.type("\n");
                break;
-            case 259:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE:
                if (this.editing.text.isEmpty()) {
                   return false;
                }

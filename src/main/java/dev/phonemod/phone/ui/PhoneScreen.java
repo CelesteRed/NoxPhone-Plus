@@ -8,7 +8,7 @@ import dev.phonemod.phone.apps.CallApp;
 import dev.phonemod.phone.call.CallManager;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.render.PhoneHand;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -34,11 +34,11 @@ public final class PhoneScreen extends Screen {
    }
 
    @Override
-   public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+   public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
    }
 
    @Override
-   public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
       if (this.minecraft.level == null) {
          Settings s = Settings.get();
          float k = Math.min((this.width - 12F) / G.screenW, (this.height - 12F) / G.screenH) * s.focusSize / 100F;
@@ -107,6 +107,29 @@ public final class PhoneScreen extends Screen {
       super.onClose();
    }
 
+   /**
+    * The game's mouse buttons (SDL since 26.x: 1 left, 2 middle, 3 right, 4/5 side) as the phone's apps
+    * count them (0 left, 1 right, 2 middle, 3/4 side).
+    */
+   public static int appButton(int button) {
+      return switch (button) {
+         case 1 -> 0;
+         case 3 -> 1;
+         case 2 -> 2;
+         default -> button - 1;
+      };
+   }
+
+   /** the reverse of {@link #appButton}: a phone app's button number as the game's own */
+   public static int gameButton(int button) {
+      return switch (button) {
+         case 0 -> 1;
+         case 1 -> 3;
+         case 2 -> 2;
+         default -> button + 1;
+      };
+   }
+
    private App app() {
       return Phone.get().current();
    }
@@ -124,10 +147,10 @@ public final class PhoneScreen extends Screen {
       if (!PhoneHand.over(e.x(), e.y())) {
          this.onClose();
          return true;
-      } else if (e.button() == 1) {
+      } else if (appButton(e.button()) == 1) {
          Phone.get().back();
          return true;
-      } else if (e.button() == 3) {
+      } else if (appButton(e.button()) == 3) {
          Phone.get().back();
          return true;
       } else {
@@ -160,7 +183,7 @@ public final class PhoneScreen extends Screen {
                   Switcher.mouseClicked(px, py);
                   return true;
                } else {
-                  this.app().mouseClicked(px, py, e.button());
+                  this.app().mouseClicked(px, py, appButton(e.button()));
                   return true;
                }
             }
@@ -206,7 +229,7 @@ public final class PhoneScreen extends Screen {
             Switcher.mouseReleased(px, py);
             return true;
          } else {
-            this.app().mouseReleased(px, py, e.button());
+            this.app().mouseReleased(px, py, appButton(e.button()));
             return true;
          }
       } else {
@@ -259,7 +282,7 @@ public final class PhoneScreen extends Screen {
          if (app.typing()) {
             if (app.keyPressed(key, e.modifiers())) {
                return true;
-            } else if (key == 256) {
+            } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
                this.onClose();
                return true;
             } else {
@@ -267,13 +290,13 @@ public final class PhoneScreen extends Screen {
             }
          } else if (app.keyPressed(key, e.modifiers())) {
             return true;
-         } else if (key == 256) {
+         } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
             this.onClose();
             return true;
-         } else if (key == 259) {
+         } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             Phone.get().back();
             return true;
-         } else if (key == 268 || key == 72) {
+         } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_HOME || key == com.mojang.blaze3d.platform.InputConstants.KEY_H) {
             this.homeGesture();
             return true;
          } else if (PhoneMod.PHONE_KEY.matches(e)) {

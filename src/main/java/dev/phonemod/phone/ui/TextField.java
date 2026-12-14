@@ -59,16 +59,16 @@ public final class TextField {
       if (!this.focused) {
          return false;
       } else {
-         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+         boolean ctrl = (mods & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0 || (mods & com.mojang.blaze3d.platform.InputConstants.MOD_SUPER) != 0;
          switch (key) {
-            case 65:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_A:
                if (ctrl) {
                   this.text = "";
                   return true;
                }
 
                return true;
-            case 86:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_V:
                if (ctrl) {
                   String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                   if (clip != null) {
@@ -79,17 +79,17 @@ public final class TextField {
                }
 
                return true;
-            case 256:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE:
                this.focused = false;
                return true;
-            case 257:
-            case 335:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_RETURN:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER:
                if (!this.text.isBlank()) {
                   this.onSubmit.accept(this.text.trim());
                }
 
                return true;
-            case 259:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE:
                if (!this.text.isEmpty()) {
                   Sounds.key(true);
                }

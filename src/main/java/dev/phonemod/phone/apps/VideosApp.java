@@ -9,7 +9,6 @@ import dev.phonemod.phone.web.Web;
 import dev.phonemod.phone.web.YouTubeAdBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 
 /**
@@ -239,7 +238,7 @@ public final class VideosApp extends BaseApp {
     private static void openOutside(String url) {
         if (Settings.get().offlineMode) return;
         try {
-            net.minecraft.util.Util.getPlatform().openUri(java.net.URI.create(url));
+            dev.phonemod.phone.OsOpen.uri(java.net.URI.create(url));
         } catch (Exception ignored) {}
     }
 
@@ -351,28 +350,28 @@ public final class VideosApp extends BaseApp {
     @Override
     public boolean keyPressed(int key, int mods) {
         if (editing != null) {
-            boolean ctrl = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
+            boolean ctrl = (mods & (com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL | com.mojang.blaze3d.platform.InputConstants.MOD_SUPER)) != 0;
             switch (key) {
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> go(editing);
-                case GLFW.GLFW_KEY_BACKSPACE -> {
+                case com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER -> go(editing);
+                case com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE -> {
                     if (ctrl) editing = "";
                     else if (!editing.isEmpty()) editing = editing.substring(0, editing.length() - 1);
                 }
-                case GLFW.GLFW_KEY_V -> {
+                case com.mojang.blaze3d.platform.InputConstants.KEY_V -> {
                     if (ctrl) {
                         String c = Minecraft.getInstance().keyboardHandler.getClipboard();
                         if (c != null && c.length() + editing.length() <= 1024) editing += c.replace("\n", " ").trim();
                     }
                 }
-                case GLFW.GLFW_KEY_A -> { if (ctrl) editing = ""; }
-                case GLFW.GLFW_KEY_ESCAPE -> editing = null;
+                case com.mojang.blaze3d.platform.InputConstants.KEY_A -> { if (ctrl) editing = ""; }
+                case com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE -> editing = null;
                 default -> {}
             }
             caretMoved = System.currentTimeMillis();
             return true;
         }
         Web.Engine web = Web.engine();
-        if (browsing && web != null && web.open() && key != GLFW.GLFW_KEY_ESCAPE) {
+        if (browsing && web != null && web.open() && key != com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
             web.key(key, mods);
             return true;
         }

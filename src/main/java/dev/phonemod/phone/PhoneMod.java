@@ -37,16 +37,16 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.RegistrationHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import org.joml.Matrix3x2fStack;
 
@@ -57,7 +57,7 @@ public final class PhoneMod implements ClientModInitializer {
    public static KeyMapping CURSOR_KEY;
    public static KeyMapping POINTER_KEY;
    public static KeyMapping LANDSCAPE_KEY;
-   private static final int[] HELD_KEYS = new int[]{263, 262, 265, 264};
+   private static final int[] HELD_KEYS = {com.mojang.blaze3d.platform.InputConstants.KEY_LEFT, com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT, com.mojang.blaze3d.platform.InputConstants.KEY_UP, com.mojang.blaze3d.platform.InputConstants.KEY_DOWN};
    private static final boolean[] heldDown = new boolean[HELD_KEYS.length];
    private static int statusTimer;
    private static int lastHurt;
@@ -68,12 +68,12 @@ public final class PhoneMod implements ClientModInitializer {
    public void onInitializeClient() {
       if (!Boolean.getBoolean("phone.disable")) {
          Category cat = Category.register(Ids.of("phone"));
-         TALK_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.talk", Type.KEYSYM, -1, cat));
-         PHONE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.toggle", Type.KEYSYM, 75, cat));
-         USE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.use", Type.KEYSYM, 74, cat));
-         CURSOR_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.cursor", Type.KEYSYM, 342, cat));
-         POINTER_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.pointer", Type.KEYSYM, -1, cat));
-         LANDSCAPE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.phone.landscape", Type.KEYSYM, 79, cat));
+         TALK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.talk", Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
+         PHONE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.toggle", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_K, cat));
+         USE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.use", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_J, cat));
+         CURSOR_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.cursor", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_LALT, cat));
+         POINTER_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.pointer", Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
+         LANDSCAPE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.landscape", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_O, cat));
          Phone p = Phone.get();
          p.register(new PhoneApp(false), false);
          p.register(new MessagesApp(), false);
@@ -115,12 +115,12 @@ public final class PhoneMod implements ClientModInitializer {
          ClientTickEvents.END_CLIENT_TICK.register(PhoneMod::tick);
          HudElementRegistry.addLast(Ids.of("phone"), PhoneMod::renderHud);
          HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> (g, d) -> {
-            if (!(Minecraft.getInstance().screen instanceof PhoneScreen)) {
-               old.render(g, d);
+            if (!(Minecraft.getInstance().gui.screen() instanceof PhoneScreen)) {
+               old.extractRenderState(g, d);
             }
          });
          AutoTest.init();
-         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) {
                registerLayer(helper, avatar);
             }
@@ -196,11 +196,11 @@ public final class PhoneMod implements ClientModInitializer {
          }
       }
 
-      if (phone.mode() == Phone.Mode.HELD && mc.screen == null) {
+      if (phone.mode() == Phone.Mode.HELD && mc.gui.screen() == null) {
          App app = phone.current();
 
          for (int i = 0; i < HELD_KEYS.length; i++) {
-            boolean down = InputConstants.isKeyDown(mc.getWindow(), HELD_KEYS[i]);
+            boolean down = InputConstants.isKeyDown(HELD_KEYS[i]);
             if (down && !heldDown[i] && app.wantsHeldKeys()) {
                app.heldKey(HELD_KEYS[i]);
             }
@@ -212,11 +212,11 @@ public final class PhoneMod implements ClientModInitializer {
       if (CallManager.get().inCall()) {
          boolean down = false;
          if (mc.isWindowActive() && !TALK_KEY.isUnbound()) {
-            if (mc.screen == null) {
+            if (mc.gui.screen() == null) {
                down = TALK_KEY.isDown();
-            } else if (mc.screen instanceof PhoneScreen && !phone.current().typing()) {
-               InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(TALK_KEY);
-               down = key.getType() == Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+            } else if (mc.gui.screen() instanceof PhoneScreen && !phone.current().typing()) {
+               InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(TALK_KEY);
+               down = key.getType() == Type.KEYBOARD && InputConstants.isKeyDown(key.getValue());
             }
          }
          CallManager.get().press(down);
@@ -243,7 +243,7 @@ public final class PhoneMod implements ClientModInitializer {
       }
    }
 
-   private static void renderHud(GuiGraphics g, DeltaTracker delta) {
+   private static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
       Phone phone = Phone.get();
       if (!phone.inWorld()) return;
       if (!phone.visible() && phone.hudBanners().isEmpty() && CallManager.get().state() != CallManager.State.INCOMING) {
@@ -261,7 +261,7 @@ public final class PhoneMod implements ClientModInitializer {
       incomingCallHud(g, g.guiWidth());
    }
 
-   private static void incomingCallHud(GuiGraphics gg, int w) {
+   private static void incomingCallHud(GuiGraphicsExtractor gg, int w) {
       CallManager cm = CallManager.get();
       Phone phone = Phone.get();
       Matrix3x2fStack pose = gg.pose();

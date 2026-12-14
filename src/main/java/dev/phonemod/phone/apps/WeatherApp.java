@@ -63,7 +63,7 @@ public final class WeatherApp extends BaseApp {
          }
 
          String dim = lv.dimension().identifier().getPath();
-         long dt = lv.getDayTime();
+         long dt = lv.getOverworldClockTime();
          double hour = (dt + 6000L) % 24000L / 1000.0;
          int moon = (int)(dt / 24000L % 8L);
          String cond = thunder ? "Thunderstorms" : (snow ? "Snow" : (rain ? "Rain" : (hour > 6.0 && hour < 18.5 ? "Sunny" : "Clear")));

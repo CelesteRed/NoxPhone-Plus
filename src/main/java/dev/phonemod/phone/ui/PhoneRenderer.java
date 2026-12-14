@@ -11,7 +11,7 @@ import dev.phonemod.phone.net.RelayClient;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
 public final class PhoneRenderer {
@@ -25,11 +25,11 @@ public final class PhoneRenderer {
    private PhoneRenderer() {
    }
 
-   public static void renderScreen(GuiGraphics gg, float k, int mx, int my, float pt) {
+   public static void renderScreen(GuiGraphicsExtractor gg, float k, int mx, int my, float pt) {
       renderScreen(gg, k, mx, my, pt, false);
    }
 
-   public static void renderScreen(GuiGraphics gg, float k, int mx, int my, float pt, boolean turned) {
+   public static void renderScreen(GuiGraphicsExtractor gg, float k, int mx, int my, float pt, boolean turned) {
       Matrix3x2fStack pose = gg.pose();
       pose.pushMatrix();
       pose.scale(k, k);
@@ -268,7 +268,7 @@ public final class PhoneRenderer {
       return null;
    }
 
-   public static void renderHudBanners(GuiGraphics gg) {
+   public static void renderHudBanners(GuiGraphicsExtractor gg) {
       List<Phone.Banner> list = Phone.get().hudBanners();
       if (!list.isEmpty()) {
          Matrix3x2fStack pose = gg.pose();

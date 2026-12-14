@@ -218,11 +218,11 @@ final class ChromiumBridge implements Web.Engine {
     @Override
     public void mousePress(int x, int y, int button) {
         call(mouseMove, x, y);
-        call(mousePress, x, y, button);
+        call(mousePress, x, y, dev.phonemod.phone.ui.PhoneScreen.gameButton(button));
         call(setFocus, true);
     }
 
-    @Override public void mouseRelease(int x, int y, int button) { call(mouseRelease, x, y, button); }
+    @Override public void mouseRelease(int x, int y, int button) { call(mouseRelease, x, y, dev.phonemod.phone.ui.PhoneScreen.gameButton(button)); }
 
     @Override public void wheel(int x, int y, double amount) { call(mouseWheel, x, y, amount, 0); }
 

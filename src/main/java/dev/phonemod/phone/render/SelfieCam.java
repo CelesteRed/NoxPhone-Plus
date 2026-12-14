@@ -1,7 +1,7 @@
 package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.data.Settings;
@@ -67,38 +67,51 @@ public final class SelfieCam {
          } else {
             lastBack = now;
 
-            label51: {
-               boolean enc;
-               try {
-                  passFov = fov;
-                  pass = true;
-                  gr.renderLevel(delta);
-                  break label51;
-               } catch (Throwable var16) {
-                  failed = true;
-                  if (!warned) {
-                     warned = true;
-                     System.err.println("[phone] camera pass failed: " + var16);
-                     var16.printStackTrace();
-                  }
-
-                  enc = false;
-               } finally {
-                  pass = false;
+            Camera cam = gr.mainCamera();
+            CameraAccessor acc = (CameraAccessor)cam;
+            float oldFov = acc.phone$fov();
+            try {
+               passFov = fov;
+               pass = true;
+               acc.phone$setFov(fov);
+               reextract(gr, delta);
+               gr.renderLevel();
+            } catch (Throwable var16) {
+               failed = true;
+               if (!warned) {
+                  warned = true;
+                  System.err.println("[phone] camera pass failed: " + var16);
+                  var16.printStackTrace();
                }
 
-               return enc;
+               return false;
+            } finally {
+               pass = false;
+               acc.phone$setFov(oldFov);
+               try { reextract(gr, delta); } catch (Throwable ignored) {}
             }
 
-            RenderTarget main = mc.getMainRenderTarget();
+            RenderTarget main = mc.gameRenderer.mainRenderTarget();
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             enc.copyTextureToTexture(main.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
-            enc.clearColorAndDepthTextures(main.getColorTexture(), 0, main.getDepthTexture(), 1.0);
+            enc.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), main.getDepthTexture(), 1.0);
             return true;
          }
       } else {
          return false;
       }
+   }
+
+   /**
+    * Since 26.1 the world is drawn from a "render state" gathered before the frame. After moving the
+    * camera, gather the camera's and the world's part again so the extra picture is really from there.
+    */
+   private static void reextract(GameRenderer gr, DeltaTracker delta) {
+      Minecraft mc = Minecraft.getInstance();
+      Camera cam = gr.mainCamera();
+      float pt = delta.getGameTimeDeltaPartialTick(false);
+      ((dev.phonemod.phone.mixin.GameRendererAccessor)gr).phone$extractCamera(delta, pt);
+      mc.levelExtractor.extract(delta, cam, pt);
    }
 
    static void disablePass() {
@@ -123,12 +136,13 @@ public final class SelfieCam {
             return true;
          } else {
             last = now;
-            Camera cam = gr.getMainCamera();
+            Camera cam = gr.mainCamera();
             CameraAccessor acc = (CameraAccessor)cam;
             Vec3 oldPos = cam.position();
             float oldY = cam.yRot();
             float oldX = cam.xRot();
             boolean oldDetached = acc.phone$detached();
+            float oldFov = acc.phone$fov();
             float pt = delta.getGameTimeDeltaPartialTick(false);
 
             label110: {
@@ -173,7 +187,9 @@ public final class SelfieCam {
                   acc.phone$setDetached(true);
                   passFov = SelfieView.call && !SelfieView.camera ? 96.0F : FOV;
                   pass = true;
-                  gr.renderLevel(delta);
+                  acc.phone$setFov(passFov);
+                  reextract(gr, delta);
+                  gr.renderLevel();
                   break label110;
                } catch (Throwable var47) {
                   failed = true;
@@ -189,15 +205,17 @@ public final class SelfieCam {
                   acc.phone$setPosition(oldPos);
                   acc.phone$setRotation(oldY, oldX);
                   acc.phone$setDetached(oldDetached);
+                  acc.phone$setFov(oldFov);
+                  try { reextract(gr, delta); } catch (Throwable ignored) {}
                }
 
                return enc;
             }
 
-            RenderTarget var49 = mc.getMainRenderTarget();
+            RenderTarget var49 = mc.gameRenderer.mainRenderTarget();
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             enc.copyTextureToTexture(var49.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
-            enc.clearColorAndDepthTextures(var49.getColorTexture(), 0, var49.getDepthTexture(), 1.0);
+            enc.clearColorAndDepthTextures(var49.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), var49.getDepthTexture(), 1.0);
             return true;
          }
       } else {

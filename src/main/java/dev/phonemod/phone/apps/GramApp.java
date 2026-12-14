@@ -1908,15 +1908,15 @@ public final class GramApp extends BaseApp {
       if (this.comment.key(key, mods) || this.caption.key(key, mods)) {
          return true;
       } else if (this.view == View.SEARCH && !this.explorePeople && this.searchField.focused
-         && (key == 257 || key == 335) && this.searchField.text.isBlank()) {
+         && (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) && this.searchField.text.isBlank()) {
          this.submitExploreSearch("");
          return true;
       } else if (this.searchField.key(key, mods)) {
          return true;
       } else {
          if (this.view == GramApp.View.REELS) {
-            if (key == 264 || key == 265) {
-               this.moveReel(key == 264 ? 1 : -1);
+            if (key == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN || key == com.mojang.blaze3d.platform.InputConstants.KEY_UP) {
+               this.moveReel(key == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN ? 1 : -1);
                return true;
             }
          }

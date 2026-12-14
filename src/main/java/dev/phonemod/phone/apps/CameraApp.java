@@ -894,13 +894,13 @@ public final class CameraApp extends BaseApp {
 
    @Override
    public boolean keyPressed(int key, int mods) {
-      if (key == 32 || key == 257) {
+      if (key == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE || key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
          this.shutter();
          return true;
-      } else if (key == 263) {
+      } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT) {
          this.setMode(this.mode - 1);
          return true;
-      } else if (key == 262) {
+      } else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) {
          this.setMode(this.mode + 1);
          return true;
       } else {

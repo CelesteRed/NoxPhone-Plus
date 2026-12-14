@@ -637,13 +637,13 @@ public final class PhotosApp extends BaseApp {
    @Override
    public boolean keyPressed(int key, int mods) {
       if (this.openIndex >= 0 && !this.sharing) {
-         if (key == 262 && this.openIndex < this.shownList.size() - 1) {
+         if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT && this.openIndex < this.shownList.size() - 1) {
             this.openIndex++;
             this.swipeShown = this.swipeShown + (G.W + 12);
             return true;
          }
 
-         if (key == 263 && this.openIndex > 0) {
+         if (key == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT && this.openIndex > 0) {
             this.openIndex--;
             this.swipeShown = this.swipeShown - (G.W + 12);
             return true;

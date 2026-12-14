@@ -11,7 +11,7 @@ import dev.phonemod.phone.media.ViewCapture;
 import dev.phonemod.phone.ui.G;
 import dev.phonemod.phone.ui.PhoneRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -88,18 +88,18 @@ public final class PhoneHand {
                lerp(set.heldX, set.focusX, mix), lerp(set.heldY, set.focusY, mix));
             ps.pushPose();
             ps.translate(placement.x, placement.y - (1.0F - o) * 0.6F, placement.z);
-            ps.mulPose(Axis.YP.rotationDegrees(yaw));
-            ps.mulPose(Axis.XP.rotationDegrees(pitch));
-            ps.mulPose(Axis.ZP.rotationDegrees(roll));
+            ps.rotate(Axis.YP.rotationDegrees(yaw));
+            ps.rotate(Axis.XP.rotationDegrees(pitch));
+            ps.rotate(Axis.ZP.rotationDegrees(roll));
             ps.pushPose();
-            ps.mulPose(Axis.ZP.rotationDegrees(-f * HELD_ROLL));
-            ps.mulPose(Axis.XP.rotationDegrees(-HELD_PITCH));
-            ps.mulPose(Axis.YP.rotationDegrees(f * HELD_YAW));
+            ps.rotate(Axis.ZP.rotationDegrees(-f * HELD_ROLL));
+            ps.rotate(Axis.XP.rotationDegrees(-HELD_PITCH));
+            ps.rotate(Axis.YP.rotationDegrees(f * HELD_YAW));
             ps.translate(-heldX - f * ARM_X, -HELD_Y + ARM_Y, -HELD_Z + ARM_Z);
             drawArm(player, ps, collector, light, arm, STRETCH);
             ps.popPose();
             if (landT > 0.0F) {
-               ps.mulPose(Axis.ZP.rotationDegrees(landT * 90.0F));
+               ps.rotate(Axis.ZP.rotationDegrees(landT * 90.0F));
             }
 
             boolean ready = PhoneScreenTexture.get().ready();
@@ -109,7 +109,7 @@ public final class PhoneHand {
             float v1 = PhoneScreenTexture.vBottom;
             if (SHOW_BACK > 0.0F) {
                ps.pushPose();
-               ps.mulPose(Axis.YP.rotationDegrees(SHOW_BACK));
+               ps.rotate(Axis.YP.rotationDegrees(SHOW_BACK));
             }
 
             if (!flat) {
@@ -146,7 +146,7 @@ public final class PhoneHand {
       return Phone.get().visible() && ViewCapture.worldFeed() && Shaders.active();
    }
 
-   public static void renderFlat(GuiGraphics gg, float pt) {
+   public static void renderFlat(GuiGraphicsExtractor gg, float pt) {
       float[][] c = corners;
       if (c != null) {
          Settings set = Settings.get();
@@ -206,11 +206,11 @@ public final class PhoneHand {
       if (!player.isInvisible()) {
          float f = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
          ps.translate(f * 0.64000005F, -0.6F, -0.71999997F);
-         ps.mulPose(Axis.YP.rotationDegrees(f * 45.0F));
+         ps.rotate(Axis.YP.rotationDegrees(f * 45.0F));
          ps.translate(f * -1.0F, 3.6F, 3.5F);
-         ps.mulPose(Axis.ZP.rotationDegrees(f * 120.0F));
-         ps.mulPose(Axis.XP.rotationDegrees(200.0F));
-         ps.mulPose(Axis.YP.rotationDegrees(f * -135.0F));
+         ps.rotate(Axis.ZP.rotationDegrees(f * 120.0F));
+         ps.rotate(Axis.XP.rotationDegrees(200.0F));
+         ps.rotate(Axis.YP.rotationDegrees(f * -135.0F));
          ps.translate(f * 5.6F, 0.0F, 0.0F);
          if (stretch != 1.0F) {
             ps.translate(0.0F, -(stretch - 1.0F) * 0.5F, 0.0F);
@@ -218,7 +218,7 @@ public final class PhoneHand {
          }
 
          Minecraft mc = Minecraft.getInstance();
-         AvatarRenderer<?> renderer = mc.getEntityRenderDispatcher().getPlayerRenderer(player);
+         AvatarRenderer<?> renderer = (AvatarRenderer<?>)mc.getEntityRenderDispatcher().getRenderer(player);
          Identifier skin = player.getSkin().body().texturePath();
          if (arm == HumanoidArm.RIGHT) {
             renderer.renderRightHand(ps, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));

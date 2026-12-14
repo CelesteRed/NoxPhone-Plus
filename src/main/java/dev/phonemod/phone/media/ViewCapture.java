@@ -74,7 +74,7 @@ public final class ViewCapture {
             bgBusy = true;
 
             try {
-               Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> Images.WORKER.submit(() -> {
+               Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> Images.WORKER.submit(() -> {
                   try {
                      SelfieView.setBackground(sample(image, 27, 48));
                   } finally {
@@ -105,7 +105,7 @@ public final class ViewCapture {
 
             if (due && (!selfie || SelfieView.ready())) {
                boolean back = !selfie && BackView.active() && BackView.ready();
-               RenderTarget source = selfie ? SelfieView.target() : (back ? BackView.target() : mc.getMainRenderTarget());
+               RenderTarget source = selfie ? SelfieView.target() : (back ? BackView.target() : mc.gameRenderer.mainRenderTarget());
                busy = true;
                photoRequest = null;
                List<ViewCapture.Feed> feeds = FEEDS.stream().filter(fx -> fx.active && now - fx.last >= fx.intervalMs).toList();

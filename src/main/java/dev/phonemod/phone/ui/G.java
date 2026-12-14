@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -29,7 +29,7 @@ public final class G {
    private int sharp = 3;
    private static final float EMOJI = 9.5F;
    private static final float EMOJI_ADV = 10.5F;
-   public final GuiGraphics g;
+   public final GuiGraphicsExtractor g;
    public final Font font;
    public final float scale;
    public static final String[] CLOCK_FONTS;
@@ -49,7 +49,7 @@ public final class G {
       insetY = (screenH - H) / 2;
    }
 
-   public G(GuiGraphics g, float scale) {
+   public G(GuiGraphicsExtractor g, float scale) {
       this.g = g;
       this.font = Minecraft.getInstance().font;
       this.scale = scale;
@@ -213,7 +213,7 @@ public final class G {
       Matrix3x2fStack pose = this.g.pose();
       pose.pushMatrix();
       pose.translate(cx, 0.0F);
-      this.g.drawString(this.font, c, 0, 0, argb, false);
+      this.g.text(this.font, c, 0, 0, argb, false);
       pose.popMatrix();
       return this.font.width(c);
    }
@@ -237,7 +237,7 @@ public final class G {
       pose.pushMatrix();
       pose.translate(cx - w / 2.0F, y);
       pose.scale(size, size);
-      this.g.drawString(this.font, c, 0, 0, argb, false);
+      this.g.text(this.font, c, 0, 0, argb, false);
       pose.popMatrix();
    }
 
