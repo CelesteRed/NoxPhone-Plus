@@ -33,6 +33,12 @@ public final class SelfieCam {
    private static boolean failed;
    private static final long[] GAP = new long[]{80000000L, 48000000L, 30000000L};
    public static float passFov = 80.0F;
+   /** Selfie pose of the current front pass, shared with the model so camera, head and arm agree. */
+   public static boolean passFlat;
+   public static double passPitch;
+   public static double passSide;
+   public static double passDown;
+   public static double passFwd;
    private static long lastBack;
 
    public static float focusAmount() {
@@ -154,7 +160,9 @@ public final class SelfieCam {
                   Vec3 left = new Vec3(Math.cos(r), 0.0, Math.sin(r));
                   Pose pose = player.getPose();
                   boolean flat = player.isFallFlying() || pose == Pose.SWIMMING;
-                  float pitch = flat ? Mth.clamp(player.getViewXRot(pt), -50.0F, 50.0F) : 0.0F;
+                  float pitch = flat
+                     ? Mth.clamp(player.getViewXRot(pt), -50.0F, 50.0F)
+                     : (float)SelfiePose.clampPitch(player.getViewXRot(pt));
                   double pr = Math.toRadians(pitch);
                   Vec3 fwd = new Vec3(-Math.sin(r) * Math.cos(pr), -Math.sin(pr), Math.cos(r) * Math.cos(pr));
                   Vec3 up = left.cross(fwd).normalize().scale(-1.0);
@@ -175,11 +183,28 @@ public final class SelfieCam {
                   float fwdD = FORWARD + (FRONT_FORWARD - FORWARD) * fz;
                   float sideD = SIDE * (1.0F - fz);
                   float downD = DOWN + (FRONT_DOWN - DOWN) * fz;
-                  Vec3 pos = eye.add(fwd.scale(fwdD * s))
-                     .add(left.scale(side * sideD * s))
-                     .add(up.scale(-downD * s))
-                     .add(Math.sin(t * 1.7) * shake, Math.sin(t * 2.3) * shake, Math.cos(t * 1.3) * shake);
-                  Vec3 aim = eye.add(up.scale(-0.04 * s)).subtract(pos);
+                  Vec3 pos;
+                  Vec3 aim;
+                  if (flat) {
+                     pos = eye.add(fwd.scale(fwdD * s))
+                        .add(left.scale(side * sideD * s))
+                        .add(up.scale(-downD * s))
+                        .add(Math.sin(t * 1.7) * shake, Math.sin(t * 2.3) * shake, Math.cos(t * 1.3) * shake);
+                     aim = eye.add(up.scale(-0.04 * s)).subtract(pos);
+                  } else {
+                     // orbit the head centre: the phone rises over the head when looking up and drops when looking down
+                     double[] c = SelfiePose.camera(pitch, side * sideD, downD, fwdD, s);
+                     Vec3 hf = new Vec3(-Math.sin(r), 0.0, Math.cos(r));
+                     Vec3 look = eye.add(left.scale(c[3])).add(0.0, c[4], 0.0).add(hf.scale(c[5]));
+                     pos = eye.add(left.scale(c[0])).add(0.0, c[1], 0.0).add(hf.scale(c[2]))
+                        .add(Math.sin(t * 1.7) * shake, Math.sin(t * 2.3) * shake, Math.cos(t * 1.3) * shake);
+                     aim = look.subtract(pos);
+                  }
+                  passFlat = flat;
+                  passPitch = pitch;
+                  passSide = side * sideD;
+                  passDown = downD;
+                  passFwd = fwdD;
                   float camYaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
                   float camPitch = (float)(-Math.toDegrees(Math.atan2(aim.y, Math.sqrt(aim.x * aim.x + aim.z * aim.z))));
                   acc.phone$setPosition(pos);
