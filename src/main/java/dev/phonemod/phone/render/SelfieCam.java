@@ -1,7 +1,11 @@
 package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.commands.CommandEncoder;
+*///?} else {
 import com.mojang.blaze3d.systems.CommandEncoder;
+//?}
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.data.Settings;
@@ -94,6 +98,39 @@ public final class SelfieCam {
          } else {
             lastBack = now;
 
+            //? if >=26.3 {
+            /*Camera cam = gr.mainCamera();
+            CameraAccessor acc = (CameraAccessor)cam;
+            float oldFov = acc.phone$fov();
+            try {
+               passFov = fov;
+               pass = true;
+               acc.phone$setFov(fov);
+               reextract(gr, delta);
+               gr.renderLevel();
+            } catch (Throwable var16) {
+               failed = true;
+               if (!warned) {
+                  warned = true;
+                  System.err.println("[phone] camera pass failed: " + var16);
+                  var16.printStackTrace();
+            *///?} else if >=26.2 {
+            /*Camera cam = gr.mainCamera();
+            CameraAccessor acc = (CameraAccessor)cam;
+            float oldFov = acc.phone$fov();
+            try {
+               passFov = fov;
+               pass = true;
+               acc.phone$setFov(fov);
+               reextract(gr, delta);
+               gr.renderLevel(delta);
+            } catch (Throwable var16) {
+               failed = true;
+               if (!warned) {
+                  warned = true;
+                  System.err.println("[phone] camera pass failed: " + var16);
+                  var16.printStackTrace();
+            *///?} else {
             label51: {
                boolean enc;
                try {
@@ -113,20 +150,65 @@ public final class SelfieCam {
                } finally {
                   pass = false;
                   releaseClouds(mc);
+            //?}
                }
 
+               //? if >=26.2 {
+               /*return false;
+            } finally {
+               pass = false;
+               releaseClouds(mc);
+               acc.phone$setFov(oldFov);
+               try { reextract(gr, delta); } catch (Throwable ignored) {}
+               *///?} else {
                return enc;
+               //?}
             }
 
+            //? if >=26.2 {
+            /*RenderTarget main = mc.gameRenderer.mainRenderTarget();
+            *///?} else {
             RenderTarget main = mc.getMainRenderTarget();
+            //?}
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             enc.copyTextureToTexture(main.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
+            //? if >=26.2 {
+            /*enc.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), main.getDepthTexture(), 1.0);
+            *///?} else {
             enc.clearColorAndDepthTextures(main.getColorTexture(), 0, main.getDepthTexture(), 1.0);
+            //?}
             return true;
          }
       } else {
          return false;
       }
+   //? if >=26.3 {
+   /*}
+
+   /^*
+    * Since 26.1 the world is drawn from a "render state" gathered before the frame. After moving the
+    * camera, gather the camera's and the world's part again so the extra picture is really from there.
+    ^/
+   private static void reextract(GameRenderer gr, DeltaTracker delta) {
+      Minecraft mc = Minecraft.getInstance();
+      Camera cam = gr.mainCamera();
+      float pt = delta.getGameTimeDeltaPartialTick(false);
+      ((dev.phonemod.phone.mixin.GameRendererAccessor)gr).phone$extractCamera(delta, pt);
+      mc.levelExtractor.extract(delta, cam, pt);
+   *///?} else if >=26.2 <26.3 {
+   /*}
+
+   /^*
+    * Since 26.1 the world is drawn from a "render state" gathered before the frame. After moving the
+    * camera, gather the camera's and the world's part again so the extra picture is really from there.
+    ^/
+   private static void reextract(GameRenderer gr, DeltaTracker delta) {
+      Minecraft mc = Minecraft.getInstance();
+      Camera cam = gr.mainCamera();
+      float pt = delta.getGameTimeDeltaPartialTick(false);
+      ((dev.phonemod.phone.mixin.GameRendererAccessor)gr).phone$extractCamera(delta, pt, cam.getCameraEntityPartialTicks(delta));
+      mc.levelExtractor.extract(delta, cam, pt);
+   *///?}
    }
 
    /**
@@ -162,12 +244,19 @@ public final class SelfieCam {
             return true;
          } else {
             last = now;
+            //? if >=26.2 {
+            /*Camera cam = gr.mainCamera();
+            *///?} else {
             Camera cam = gr.getMainCamera();
+            //?}
             CameraAccessor acc = (CameraAccessor)cam;
             Vec3 oldPos = cam.position();
             float oldY = cam.yRot();
             float oldX = cam.xRot();
             boolean oldDetached = acc.phone$detached();
+            //? if >=26.2 {
+            /*float oldFov = acc.phone$fov();
+            *///?}
             float pt = delta.getGameTimeDeltaPartialTick(false);
 
             label110: {
@@ -179,8 +268,13 @@ public final class SelfieCam {
                   Vec3 left = new Vec3(Math.cos(r), 0.0, Math.sin(r));
                   Pose pose = player.getPose();
                   boolean flat = player.isFallFlying() || pose == Pose.SWIMMING;
+                  //? if >=26.4 {
+                  /*float pitch = flat
+                     ? Math.clamp(player.getViewXRot(pt), -50.0F, 50.0F)
+                  *///?} else {
                   float pitch = flat
                      ? Mth.clamp(player.getViewXRot(pt), -50.0F, 50.0F)
+                  //?}
                      : (float)SelfiePose.clampPitch(player.getViewXRot(pt));
                   double pr = Math.toRadians(pitch);
                   Vec3 fwd = new Vec3(-Math.sin(r) * Math.cos(pr), -Math.sin(pr), Math.cos(r) * Math.cos(pr));
@@ -230,11 +324,25 @@ public final class SelfieCam {
                   float camYaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
                   float camPitch = (float)(-Math.toDegrees(Math.atan2(aim.y, Math.sqrt(aim.x * aim.x + aim.z * aim.z))));
                   acc.phone$setPosition(pos);
+                  //? if >=26.4 {
+                  /*acc.phone$setRotation(camYaw, Math.clamp(camPitch, -89.0F, 89.0F));
+                  *///?} else {
                   acc.phone$setRotation(camYaw, Mth.clamp(camPitch, -89.0F, 89.0F));
+                  //?}
                   acc.phone$setDetached(true);
                   passFov = SelfieView.call && !SelfieView.camera ? 96.0F : FOV;
                   pass = true;
+                  //? if >=26.3 {
+                  /*acc.phone$setFov(passFov);
+                  reextract(gr, delta);
+                  gr.renderLevel();
+                  *///?} else if >=26.2 {
+                  /*acc.phone$setFov(passFov);
+                  reextract(gr, delta);
                   gr.renderLevel(delta);
+                  *///?} else {
+                  gr.renderLevel(delta);
+                  //?}
                   break label110;
                } catch (Throwable var47) {
                   failed = true;
@@ -251,15 +359,27 @@ public final class SelfieCam {
                   acc.phone$setPosition(oldPos);
                   acc.phone$setRotation(oldY, oldX);
                   acc.phone$setDetached(oldDetached);
+                  //? if >=26.2 {
+                  /*acc.phone$setFov(oldFov);
+                  try { reextract(gr, delta); } catch (Throwable ignored) {}
+                  *///?}
                }
 
                return enc;
             }
 
+            //? if >=26.2 {
+            /*RenderTarget var49 = mc.gameRenderer.mainRenderTarget();
+            *///?} else {
             RenderTarget var49 = mc.getMainRenderTarget();
+            //?}
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             enc.copyTextureToTexture(var49.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
+            //? if >=26.2 {
+            /*enc.clearColorAndDepthTextures(var49.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), var49.getDepthTexture(), 1.0);
+            *///?} else {
             enc.clearColorAndDepthTextures(var49.getColorTexture(), 0, var49.getDepthTexture(), 1.0);
+            //?}
             return true;
          }
       } else {

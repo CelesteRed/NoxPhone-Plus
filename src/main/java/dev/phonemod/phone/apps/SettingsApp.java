@@ -474,7 +474,11 @@ public final class SettingsApp extends BaseApp {
       }
       Profile active = Shaders.profile(s);
       int fps = s.refresh(active);
+      //? if >=26.2 {
+      /*int pixels = s.resolution(active, Minecraft.getInstance().gameRenderer.mainRenderTarget().height);
+      *///?} else {
       int pixels = s.resolution(active, Minecraft.getInstance().getMainRenderTarget().height);
+      //?}
       this.group(g, 4);
       this.detail(g, "Game backend", Shaders.backend());
       this.detail(g, "Active profile", active.label);
@@ -678,7 +682,11 @@ public final class SettingsApp extends BaseApp {
    public void tick() {
       if (this.page == Page.TEST) {
          Minecraft mc = Minecraft.getInstance();
+         //? if >=26.2 {
+         /*if (!mc.isWindowActive() || !(mc.gui.screen() instanceof PhoneScreen) || !canTest()) {
+         *///?} else {
          if (!mc.isWindowActive() || !(mc.screen instanceof PhoneScreen) || !canTest()) {
+         //?}
             this.stopTest();
             this.page = Page.VOICE;
          }

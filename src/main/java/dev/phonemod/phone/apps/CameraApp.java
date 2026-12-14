@@ -923,13 +923,22 @@ public final class CameraApp extends BaseApp {
    }
 
    private static boolean shiftDown() {
+      //? if >=26.3 {
+      /*// 26.x: key state is read without a window handle
+      return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+      *///?} else {
       var window = Minecraft.getInstance().getWindow();
       return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+      //?}
    }
 
    @Override
    public boolean keyPressed(int key, int mods) {
+      //? if >=26.2 {
+      /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE || key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
+      *///?} else {
       if (key == 32 || key == 257) {
+      //?}
          this.shutter();
          return true;
       } else if (this.mode == SELFIE && !shiftDown() && this.frame(key)) {
