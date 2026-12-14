@@ -2,7 +2,7 @@ name: Build and test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'mc/**']
   pull_request:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Compile and run regression checks
         shell: pwsh
         run: .\gradlew.bat --no-daemon --console=plain check assemble
