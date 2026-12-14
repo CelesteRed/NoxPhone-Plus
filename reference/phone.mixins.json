@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.phonemod.phone.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AvatarRendererMixin",
+    "CameraAccessor",
+    "GameRendererAccessor",
+    "GameRendererMixin",
+    "GuiRendererMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
+    "LevelRendererLightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

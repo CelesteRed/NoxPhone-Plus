@@ -1,0 +1,3 @@
+package dev.phonemod.relay;
+import java.util.*; import com.google.gson.*; import java.util.function.*;
+final class Conn { final String uuid=UUID.randomUUID().toString(),name="Player"; boolean plusGroupCap=true; long lastPlusInvite; record Out(JsonObject j,byte[] data,BooleanSupplier guard){} final List<Out> events=new ArrayList<>(); static JsonObject msg(String type){var j=new JsonObject();j.addProperty("t",type);return j;} void send(JsonObject j,byte[] b){events.add(new Out(j,b,()->true));} void sendPlus(JsonObject j,byte[] b,BooleanSupplier guard){events.add(new Out(j,b,guard));} long count(String t){return events.stream().filter(e->t.equals(e.j.get("t").getAsString())).count();} }

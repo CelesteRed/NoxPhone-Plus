@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "phone",
+  "version": "1.18.2",
+  "name": "NoxPhone",
+  "description": "NoxPhone — by noxcoded\nA fully working iPhone-style phone for Minecraft 1.21.11 (Fabric). Press K to pull it out, J to use it.",
+  "authors": [
+    "noxcoded"
+  ],
+  "license": "MIT",
+  "icon": "assets/phone/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.phonemod.phone.PhoneMod"
+    ],
+    "voicechat": [
+      "dev.phonemod.phone.voice.PhoneVoicePlugin"
+    ]
+  },
+  "mixins": [
+    "phone.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": "\u003e\u003d0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11"
+  },
+  "suggests": {
+    "voicechat": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/concentus-1.0.2.jar"
+    },
+    {
+      "file": "META-INF/jars/jaad-0.8.7.jar"
+    },
+    {
+      "file": "META-INF/jars/jlayer-1.0.1.4.jar"
+    }
+  ]
+}

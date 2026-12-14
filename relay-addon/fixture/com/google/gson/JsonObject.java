@@ -1,0 +1,3 @@
+package com.google.gson;
+import java.util.*;
+public class JsonObject extends JsonElement { final Map<String,JsonElement> fields=new HashMap<>(); public void addProperty(String k,String v){add(k,new JsonPrimitive(v));} public void addProperty(String k,Number v){add(k,new JsonPrimitive(v));} public void addProperty(String k,Boolean v){add(k,new JsonPrimitive(v));} public void add(String k,JsonElement v){fields.put(k,v);} public JsonElement get(String k){return fields.get(k);} public boolean has(String k){return fields.containsKey(k);} public JsonArray getAsJsonArray(String k){return (JsonArray)get(k);} }
