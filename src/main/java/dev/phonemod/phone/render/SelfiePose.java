@@ -1,8 +1,8 @@
 package dev.phonemod.phone.render;
 
 /**
- * Pure selfie geometry: where the front camera sits for a given head pitch and framing, and how the holding arm
- * reaches into the shot.
+ * Pure selfie geometry: where the front camera sits for a given head pitch and framing, and where the holding hand
+ * grips the phone.
  *
  * <p>Camera space is the player's yaw-aligned local frame in blocks: x = player's left, y = world up,
  * z = horizontal forward, origin at the eye (right-handed). Model space is vanilla's unscaled humanoid model space
@@ -40,26 +40,14 @@ public final class SelfiePose {
    public static final double VIEW_ASPECT = 9.0 / 16.0;
 
    /**
-    * Hand end depth in front of the lens, as a fraction of the lens-to-head distance (between lens and body): the
-    * preferred depth, and the range searched for the depth where an unstretched arm reaches.
+    * Where the hand end grips the phone, in the lens's own frame (blocks at scale 1): toward the holding side of the
+    * image, below the lens, and just behind the lens plane, so the hand stays out of the shot and the arm runs from
+    * the shoulder out past the frame edge on the holding side. The offset is wide because a Minecraft arm is thick
+    * for its reach: closer to the lens, the arm would cover the middle of the shot whenever the shoulder is in it.
     */
-   public static final double HAND_DEPTH = 0.6;
-   public static final double HAND_NEAR = 0.15;
-   public static final double HAND_FAR = 0.8;
-   /** Below the neck the hand stays at least this far in front of the eye (blocks), clear of the chest even with the body turned. */
-   public static final double HAND_CLEAR = 0.25;
-   /** The hand stays at least this far from the head centre (blocks at scale 1). */
-   public static final double HEAD_CLEAR = 0.4;
-   /** Hand end height in the image (lower half). */
-   public static final double HAND_Y = -0.6;
-   /** The hand stays at least this far below the head centre in the image. */
-   public static final double HAND_BELOW_FACE = 0.5;
-   /** Highest the hand is lifted in the image when a lower hand would run into the body. */
-   public static final double HAND_TOP = -0.35;
-   /** Lowest the hand goes in the image. */
-   public static final double HAND_LOW = -0.85;
-   /** Hand end offset toward the holding side of the image. */
-   public static final double HAND_X = 0.1;
+   public static final double GRIP_X = 0.4;
+   public static final double GRIP_Y = -0.4;
+   public static final double GRIP_Z = -0.05;
 
    private SelfiePose() {
    }
@@ -162,47 +150,18 @@ public final class SelfiePose {
       }
 
       /**
-       * Where the holding hand should end, in camera space: lower-middle of the image, between lens and body,
-       * kept clear below the face, at the depth where the arm from {@code shoulder} reaches without stretching
-       * when there is one.
+       * Where the holding hand ends, in camera space: gripping the phone beside the lens (see {@link #GRIP_X}). It is
+       * fixed in the lens's frame, so framing moves the hand together with the phone.
        *
-       * @param hold     +1 when the phone is in the left hand, -1 for the right
-       * @param shoulder the arm's pivot in camera space (blocks at scale 1)
+       * @param hold +1 when the phone is in the left hand, -1 for the right (the player's left is the image's right)
        */
-      public double[] hand(double hold, double[] shoulder) {
-         double headY = project(head)[1];
-         double y = Math.max(HAND_LOW, Math.min(HAND_Y, headY - HAND_BELOW_FACE));
-         // the player's left is the image's right
-         double x = HAND_X * hold;
-         double reach = ARM_LENGTH / PX;
-         double[] best = null;
-         double score = Double.MAX_VALUE;
-         // lift the hand toward the middle only when the lower ray runs into the body
-         for (double yy = y; yy <= HAND_TOP + 1.0E-9 || best == null; yy += 0.05) {
-            for (int i = 0; i <= 64; i++) {
-               double z = depth * (HAND_NEAR + (HAND_FAR - HAND_NEAR) * i / 64.0);
-               double[] p = point(x, yy, z);
-               double dx = p[0] - shoulder[0], dy = p[1] - shoulder[1], dz = p[2] - shoulder[2];
-               double sc = Math.abs(Math.sqrt(dx * dx + dy * dy + dz * dz) - reach) + 0.02 * Math.abs(z - HAND_DEPTH * depth);
-               // keep clear of the chest and the head
-               double chest = p[1] < -EYE_ABOVE_NECK ? HAND_CLEAR - p[2] : 0.0;
-               double hx = p[0] - head[0], hy = p[1] - head[1], hz = p[2] - head[2];
-               double face = HEAD_CLEAR - Math.sqrt(hx * hx + hy * hy + hz * hz);
-               double clash = Math.max(chest, face);
-               if (clash > 0.0) {
-                  sc += 1.0 + 10.0 * clash;
-               }
-               if (sc < score) {
-                  score = sc;
-                  best = p;
-               }
-            }
-            if (score < 1.0) {
-               break;
-            }
-         }
-
-         return best;
+      public double[] grip(double hold) {
+         double x = GRIP_X * hold;
+         return new double[]{
+            pos[0] + right[0] * x + up[0] * GRIP_Y + dir[0] * GRIP_Z,
+            pos[1] + right[1] * x + up[1] * GRIP_Y + dir[1] * GRIP_Z,
+            pos[2] + right[2] * x + up[2] * GRIP_Y + dir[2] * GRIP_Z
+         };
       }
    }
 
