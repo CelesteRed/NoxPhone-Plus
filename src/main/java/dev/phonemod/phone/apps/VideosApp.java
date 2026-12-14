@@ -266,6 +266,7 @@ public final class VideosApp extends BaseApp {
             browsing = false;
             return;
         }
+        web.tick();
         YouTubeAdBlock.tick(web, Settings.get().blockYouTubeAds);
         if (soundTicks++ % 10 == 0) {
             float volume = Math.clamp(Settings.get().volume, 0f, 1f)

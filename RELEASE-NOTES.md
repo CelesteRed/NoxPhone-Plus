@@ -5,6 +5,7 @@ Minecraft Java 1.21.11 / Fabric / Java 21. Based on NoxPhone by noxcoded (Nox), 
 ## Highlights
 - Phone and tablet, Camera and Photos, local Music, Maps and waypoints, Statistics, Calculator, Tasks, Notes, Contacts and Messages.
 - Improved phone rendering, microphone processing, media loading and Instacraft reels; SnapCraft restored with snaps, stories, Memories, filters and existing Messages integration.
+- Videos: optional YouTube ad blocker (Settings > Block YouTube ads, on by default). With Rinku, the browser identifies as Google Chrome, so Google sign-in and YouTube treat it as Chrome instead of an unsupported browser. Holding the phone in third person (F5) no longer darkens the screen edges. Advanced noise suppression (nnnoiseless/DFN3) loads the shipped native libraries again.
 - Offline-first local features; optional community or self-hosted relay. Optional authenticated TLS transport. Legacy connections are unencrypted. Optional Videos/YouTube integration uses a compatible Rinku/MCEF installation.
 - Experimental group voice calls and consented limited phone-screen sharing are implemented for the new authenticated relay capability only. They do not work on unmodified Nox relay servers. All participants must use compatible updated clients, be mutual contacts and accept the fixed roster; leaving ends the call. No group camera video, dynamic invites or full desktop/game capture in this candidate. See relay-addon/README.md for private-staging instructions.
 
