@@ -48,6 +48,12 @@ public final class SelfiePose {
    public static final double GRIP_X = 0.4;
    public static final double GRIP_Y = -0.4;
    public static final double GRIP_Z = -0.05;
+   /**
+    * With the body turned from the head the shoulder moves, and the arm could cross the face; the grip then turns
+    * around the lens, up to this many degrees either way, to where the arm hides the least of the face.
+    */
+   public static final int MAX_TURN = 45;
+   private static final int TURN_STEP = 5;
 
    private SelfiePose() {
    }
@@ -156,11 +162,18 @@ public final class SelfiePose {
        * @param hold +1 when the phone is in the left hand, -1 for the right (the player's left is the image's right)
        */
       public double[] grip(double hold) {
-         double x = GRIP_X * hold;
+         return grip(hold, 0);
+      }
+
+      /** {@link #grip(double)} turned {@code turn} degrees around the lens, at the same distance from it. */
+      public double[] grip(double hold, double turn) {
+         double a = Math.atan2(GRIP_Y, GRIP_X) + Math.toRadians(turn);
+         double reach = Math.hypot(GRIP_X, GRIP_Y);
+         double x = reach * Math.cos(a) * hold, y = reach * Math.sin(a);
          return new double[]{
-            pos[0] + right[0] * x + up[0] * GRIP_Y + dir[0] * GRIP_Z,
-            pos[1] + right[1] * x + up[1] * GRIP_Y + dir[1] * GRIP_Z,
-            pos[2] + right[2] * x + up[2] * GRIP_Y + dir[2] * GRIP_Z
+            pos[0] + right[0] * x + up[0] * y + dir[0] * GRIP_Z,
+            pos[1] + right[1] * x + up[1] * y + dir[1] * GRIP_Z,
+            pos[2] + right[2] * x + up[2] * y + dir[2] * GRIP_Z
          };
       }
    }
@@ -207,6 +220,107 @@ public final class SelfiePose {
       double[] rot = aimArm(dx / dist, dy / dist, dz / dist);
       double scale = Math.max(MIN_STRETCH, Math.min(MAX_STRETCH, dist / ARM_LENGTH));
       return new double[]{rot[0], rot[1], scale, dist};
+   }
+
+   /**
+    * Arm pose holding the phone for this shot: aimed from the shoulder pivot at the grip, using the smallest grip turn
+    * (see {@link #MAX_TURN}) that hides the least of the face. Model values are the rendered model's, in pixels.
+    *
+    * @param pitch head pitch of the shot, degrees
+    * @param hold  +1 when the phone is in the left hand, -1 for the right
+    * @return {xRot, yRot, yScale, distance in pixels, grip turn in degrees, face samples hidden by the arm}
+    */
+   public static double[] holdPhone(Shot shot, double pitch, double hold, double shoulderX, double shoulderY,
+                                    double shoulderZ, double headX, double headY, double headZ, double headYRot) {
+      double[][] face = faceSamples(shot.head(), pitch);
+      double[] best = null;
+      for (int i = 0; i <= 2 * MAX_TURN / TURN_STEP; i++) {
+         // 0, +5, -5, +10, -10, ...
+         int turn = (i + 1) / 2 * TURN_STEP * (i % 2 == 1 ? 1 : -1);
+         double[] grip = toModel(shot.grip(hold, turn), headX, headY, headZ, headYRot);
+         double[] pose = arm(shoulderX, shoulderY, shoulderZ, grip);
+         double[][] box = armBox(shoulderX, shoulderY, shoulderZ, pose, hold > 0, headX, headY, headZ, headYRot);
+         int hidden = 0;
+         for (double[] f : face) {
+            double[] ray = {f[0] - shot.pos()[0], f[1] - shot.pos()[1], f[2] - shot.pos()[2]};
+            if (hit(shot.pos(), ray, box) < Math.sqrt(ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2])) {
+               hidden++;
+            }
+         }
+         if (best == null || hidden < best[5]) {
+            best = new double[]{pose[0], pose[1], pose[2], pose[3], turn, hidden};
+            if (hidden == 0) {
+               break;
+            }
+         }
+      }
+      return best;
+   }
+
+   /**
+    * The arm with its sleeve layer in camera space: {centre, x axis, y axis, z axis, half sizes}. The box is vanilla's
+    * classic arm (-1|-3, -2, -2) 4x12x4 grown by 0.25 and scaled along the arm about the shoulder pivot; slim arms are
+    * a narrower box inside it.
+    */
+   public static double[][] armBox(double shoulderX, double shoulderY, double shoulderZ, double[] pose, boolean left,
+                                   double headX, double headY, double headZ, double headYRot) {
+      double grow = 0.25, x0 = (left ? -1 : -3) - grow, x1 = (left ? 3 : 1) + grow;
+      double y0 = (-2 - grow) * pose[2], y1 = (10 + grow) * pose[2];
+      double[] local = rotate(pose[0], pose[1], (x0 + x1) / 2, (y0 + y1) / 2, 0);
+      double[][] box = new double[5][];
+      box[0] = fromModel(new double[]{shoulderX + local[0], shoulderY + local[1], shoulderZ + local[2]},
+         headX, headY, headZ, headYRot);
+      for (int i = 0; i < 3; i++) {
+         double[] m = rotate(pose[0], pose[1], i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0);
+         double[] c = rotate(0.0, -headYRot, m[0], m[1], m[2]);
+         // model to camera: y is down and z is backward in the model
+         box[1 + i] = new double[]{c[0], -c[1], -c[2]};
+      }
+      box[4] = new double[]{(x1 - x0) / 2 / PX, (y1 - y0) / 2 / PX, (2 + grow) / PX};
+      return box;
+   }
+
+   /**
+    * Distance along {@code ray} (measured in the ray's length units) where it first meets {@code box} beyond the
+    * camera's near plane, or {@link Double#MAX_VALUE} when it misses.
+    */
+   public static double hit(double[] origin, double[] ray, double[][] box) {
+      double len = Math.sqrt(ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]);
+      double lo = 0.05, hi = Double.MAX_VALUE;
+      double rx = origin[0] - box[0][0], ry = origin[1] - box[0][1], rz = origin[2] - box[0][2];
+      for (int i = 0; i < 3; i++) {
+         double[] axis = box[1 + i];
+         double e = rx * axis[0] + ry * axis[1] + rz * axis[2];
+         double f = (ray[0] * axis[0] + ray[1] * axis[1] + ray[2] * axis[2]) / len;
+         double half = box[4][i];
+         if (Math.abs(f) < 1.0E-12) {
+            if (Math.abs(e) > half) {
+               return Double.MAX_VALUE;
+            }
+            continue;
+         }
+         double t1 = (-half - e) / f, t2 = (half - e) / f;
+         lo = Math.max(lo, Math.min(t1, t2));
+         hi = Math.min(hi, Math.max(t1, t2));
+         if (lo > hi) {
+            return Double.MAX_VALUE;
+         }
+      }
+      return lo;
+   }
+
+   /** 5x5 points across the front of the head box (8 px, pitched about the neck), just inside its edges. */
+   public static double[][] faceSamples(double[] centre, double pitch) {
+      double pr = Math.toRadians(pitch), half = 4 / PX;
+      double uy = Math.cos(pr), uz = Math.sin(pr), fy = -Math.sin(pr), fz = Math.cos(pr);
+      double[][] out = new double[25][];
+      for (int i = 0; i < 5; i++) {
+         for (int j = 0; j < 5; j++) {
+            double a = (-1 + (i + 0.5) / 2.5) * half * 0.9, b = (-1 + (j + 0.5) / 2.5) * half * 0.9;
+            out[i * 5 + j] = new double[]{centre[0] + a, centre[1] + uy * b + fy * half, centre[2] + uz * b + fz * half};
+         }
+      }
+      return out;
    }
 
    /** Model-space end of the hand for an arm pose from {@link #arm}. */

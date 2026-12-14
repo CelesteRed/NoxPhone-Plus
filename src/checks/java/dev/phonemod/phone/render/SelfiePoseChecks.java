@@ -84,9 +84,9 @@ public class SelfiePoseChecks {
          }
       }
 
-      // the hand grips the phone beside the lens: it never shows, its arm leaves the shot on the holding side without
-      // crossing the face, and framing moves it with the phone. The pass turns the body to the head (no head yaw);
-      // classic arms are checked, slim arms being a narrower box inside the same one.
+      // body facing where the head looks: the hand grips the phone beside the lens, it never shows, its arm leaves the
+      // shot on the holding side without crossing the face, and framing moves it with the phone. Classic arms are
+      // checked, slim arms being a narrower box inside the same one.
       int arms = 0;
       double maxStretch = 0;
       double[] armUp = null, armLevel = null, armDown = null;
@@ -103,26 +103,23 @@ public class SelfiePoseChecks {
                         SelfiePose.Shot shot = SelfiePose.shot(pitch, side * hold, down, fwd, 1, fx, fy, fov, ASPECT);
                         double sx = 5 * hold, sy = 2, sz = 0;
                         double[] grip = shot.grip(hold);
-                        double[] a = SelfiePose.arm(sx, sy, sz, SelfiePose.toModel(grip, 0, 0, 0, 0));
+                        double[] a = SelfiePose.holdPhone(shot, pitch, hold, sx, sy, sz, 0, 0, 0, 0);
                         double[] end = SelfiePose.fromModel(SelfiePose.handEnd(sx, sy, sz, a), 0, 0, 0, 0);
                         String at = "pitch " + pitch + " frame " + fx + "," + fy + " fov " + fov + " focus " + focus + " hold " + hold;
+                        assert a[4] == 0 && a[5] == 0 : "untouched grip covers the face " + at;
                         assert length(sub(end, grip)) < 1e-6 : "hand short of the phone " + at;
                         assert shot.project(end)[2] <= 0 : "hand in front of the lens " + at;
                         for (int i = 0; i < 3; i++) {
                            assert Math.abs(grip[i] - grip0[i] - (shot.pos()[i] - centre.pos()[i])) < 1e-9 : "hand left behind the phone " + at;
                         }
-                        double[][] box = armBox(sx, sy, sz, a, hold > 0);
-                        for (double[] f : faceSamples(shot.head(), pitch)) {
-                           double[] ray = sub(f, shot.pos());
-                           double len = length(ray);
-                           assert hit(shot.pos(), ray, box) >= len : "arm over the face " + at;
-                        }
+                        double[][] box = SelfiePose.armBox(sx, sy, sz, a, hold > 0, 0, 0, 0, 0);
+                        assert hidden(shot, pitch, box) == 0 : "arm over the face " + at;
                         if (fx == 0 && fy == 0) {
                            int seen = 0;
                            for (int i = 0; i < 16; i++) {
                               for (int j = 0; j < 16; j++) {
                                  double x = -1 + (i + 0.5) / 8, y = -1 + (j + 0.5) / 8;
-                                 if (hit(shot.pos(), sub(shot.point(x, y, 1), shot.pos()), box) < Double.MAX_VALUE) {
+                                 if (SelfiePose.hit(shot.pos(), sub(shot.point(x, y, 1), shot.pos()), box) < Double.MAX_VALUE) {
                                     assert x * hold > -0.25 : "arm across the shot at " + x + " " + at;
                                     seen++;
                                  }
@@ -145,6 +142,53 @@ public class SelfiePoseChecks {
       }
       assert maxStretch < SelfiePose.MAX_STRETCH : "arm cannot reach the phone";
       assert armUp[0] < armLevel[0] && armLevel[0] < armDown[0] : "arm is not raised when looking up";
+
+      // the body keeps its own turn (vanilla lets the head turn 50 degrees from it): the grip turns around the lens
+      // to keep the arm off the face. Only a body turned far, with the holding shoulder toward the lens, still lets
+      // the shoulder graze the chin: no grip can move the shoulder (worst with the narrow Portrait lens)
+      int turned = 0, regripped = 0, grazed = 0, maxHidden = 0;
+      for (double yawDeg : new double[]{-50, -35, -20, -10, 10, 20, 35, 50}) {
+         double yaw = Math.toRadians(yawDeg);
+         for (double hold : new double[]{1, -1}) {
+            for (double fov : FOVS) {
+               for (double focus : new double[]{0, 0.5, 1}) {
+                  double fwd = 0.85 + 0.1 * focus, down = 0.06 - 0.02 * focus, side = 0.2 * (1 - focus);
+                  for (double pitch = -SelfiePose.MAX_UP; pitch <= SelfiePose.MAX_DOWN; pitch += 10) {
+                     for (int fx = -SelfiePose.FRAME_STEPS; fx <= SelfiePose.FRAME_STEPS; fx += 10) {
+                        for (int fy = -SelfiePose.FRAME_STEPS; fy <= SelfiePose.FRAME_STEPS; fy += 10) {
+                           SelfiePose.Shot shot = SelfiePose.shot(pitch, side * hold, down, fwd, 1, fx, fy, fov, ASPECT);
+                           double sx = 5 * hold, sy = 2, sz = 0;
+                           double[] a = SelfiePose.holdPhone(shot, pitch, hold, sx, sy, sz, 0, 0, 0, yaw);
+                           String at = "yaw " + yawDeg + " pitch " + pitch + " frame " + fx + "," + fy + " fov " + fov
+                              + " focus " + focus + " hold " + hold;
+                           assert Math.abs(a[4]) <= SelfiePose.MAX_TURN : at;
+                           double[] grip = SelfiePose.toModel(shot.grip(hold, a[4]), 0, 0, 0, yaw);
+                           double[] end = SelfiePose.handEnd(sx, sy, sz, a);
+                           assert length(sub(end, grip)) < 1e-6 : "turned hand short of the phone " + at;
+                           assert shot.project(SelfiePose.fromModel(end, 0, 0, 0, yaw))[2] <= 0 : "turned hand in front of the lens " + at;
+                           int hidden = hidden(shot, pitch, SelfiePose.armBox(sx, sy, sz, a, hold > 0, 0, 0, 0, yaw));
+                           assert hidden == a[5] : at;
+                           double[] plain = SelfiePose.arm(sx, sy, sz, SelfiePose.toModel(shot.grip(hold), 0, 0, 0, yaw));
+                           assert hidden <= hidden(shot, pitch, SelfiePose.armBox(sx, sy, sz, plain, hold > 0, 0, 0, 0, yaw)) : at;
+                           if (Math.abs(yawDeg) <= 20) {
+                              assert hidden == 0 : "arm over the face " + at;
+                           } else if (Math.abs(yawDeg) <= 35) {
+                              assert hidden <= 1 : "arm over the face " + at;
+                           } else {
+                              assert hidden <= 4 : "arm over the face " + at;
+                           }
+                           if (a[4] != 0) regripped++;
+                           if (hidden > 0) grazed++;
+                           maxHidden = Math.max(maxHidden, hidden);
+                           turned++;
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+      assert regripped > 0;
 
       // arm formula round-trips and the scale reaches the target up to the clamps
       int reaches = 0;
@@ -172,67 +216,18 @@ public class SelfiePoseChecks {
       assert Math.abs(fwd[0] + Math.PI / 2) < 1e-12 && Math.abs(fwd[1]) < 1e-12;
       System.out.println("PASS selfie pose: " + cases + " camera orbits keep the face centred, " + frames
          + " framings follow the arrows, " + arms + " hands grip the phone beside the lens (max stretch "
-         + String.format("%.2f", maxStretch) + "), " + reaches + " arm reaches round-trip");
+         + String.format("%.2f", maxStretch) + "), " + turned + " turned bodies (" + regripped + " regrips, "
+         + grazed + " chin grazes of at most " + maxHidden + "/25), " + reaches + " arm reaches round-trip");
    }
 
-   /**
-    * The holding arm with its sleeve layer, in camera space (head yaw 0): {centre, x axis, y axis, z axis, half sizes}.
-    * The box is vanilla's (-1|-3, -2, -2) 4x12x4 grown by 0.25, scaled along the arm about the shoulder pivot.
-    */
-   private static double[][] armBox(double sx, double sy, double sz, double[] pose, boolean left) {
-      double grow = 0.25, x0 = (left ? -1 : -3) - grow, x1 = (left ? 3 : 1) + grow;
-      double y0 = (-2 - grow) * pose[2], y1 = (10 + grow) * pose[2];
-      double[] local = SelfiePose.rotate(pose[0], pose[1], (x0 + x1) / 2, (y0 + y1) / 2, 0);
-      double[] centre = SelfiePose.fromModel(new double[]{sx + local[0], sy + local[1], sz + local[2]}, 0, 0, 0, 0);
-      double[][] box = new double[5][];
-      box[0] = centre;
-      for (int i = 0; i < 3; i++) {
-         double[] m = SelfiePose.rotate(pose[0], pose[1], i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0);
-         // model to camera: y is down and z is backward in the model
-         box[1 + i] = new double[]{m[0], -m[1], -m[2]};
+   /** Face samples the arm box hides from the lens. */
+   private static int hidden(SelfiePose.Shot shot, double pitch, double[][] box) {
+      int n = 0;
+      for (double[] f : SelfiePose.faceSamples(shot.head(), pitch)) {
+         double[] ray = sub(f, shot.pos());
+         if (SelfiePose.hit(shot.pos(), ray, box) < length(ray)) n++;
       }
-      box[4] = new double[]{(x1 - x0) / 2 / SelfiePose.PX, (y1 - y0) / 2 / SelfiePose.PX, (2 + grow) / SelfiePose.PX};
-      return box;
-   }
-
-   /** Distance along {@code ray} (scaled to length) where it first meets the box past the near plane, else MAX_VALUE. */
-   private static double hit(double[] origin, double[] ray, double[][] box) {
-      double len = length(ray);
-      double near = 0.05, lo = near, hi = Double.MAX_VALUE;
-      double[] rel = sub(origin, box[0]);
-      for (int i = 0; i < 3; i++) {
-         double[] axis = box[1 + i];
-         double e = rel[0] * axis[0] + rel[1] * axis[1] + rel[2] * axis[2];
-         double f = (ray[0] * axis[0] + ray[1] * axis[1] + ray[2] * axis[2]) / len;
-         double half = box[4][i];
-         if (Math.abs(f) < 1e-12) {
-            if (Math.abs(e) > half) return Double.MAX_VALUE;
-            continue;
-         }
-         double t1 = (-half - e) / f, t2 = (half - e) / f;
-         lo = Math.max(lo, Math.min(t1, t2));
-         hi = Math.min(hi, Math.max(t1, t2));
-         if (lo > hi) return Double.MAX_VALUE;
-      }
-      return lo;
-   }
-
-   /** 5x5 points across the front of the head box (8 px, pitched about the neck), just inside its edges. */
-   private static double[][] faceSamples(double[] centre, double pitch) {
-      double pr = Math.toRadians(pitch), half = 4 / SelfiePose.PX;
-      double[] up = {0, Math.cos(pr), Math.sin(pr)}, front = {0, -Math.sin(pr), Math.cos(pr)};
-      double[][] out = new double[25][];
-      for (int i = 0; i < 5; i++) {
-         for (int j = 0; j < 5; j++) {
-            double a = (-1 + (i + 0.5) / 2.5) * half * 0.9, b = (-1 + (j + 0.5) / 2.5) * half * 0.9;
-            out[i * 5 + j] = new double[]{
-               centre[0] + a,
-               centre[1] + up[1] * b + front[1] * half,
-               centre[2] + up[2] * b + front[2] * half
-            };
-         }
-      }
-      return out;
+      return n;
    }
 
    private static double[] sub(double[] a, double[] b) {
