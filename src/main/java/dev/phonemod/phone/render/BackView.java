@@ -46,7 +46,7 @@ public final class BackView {
          }
 
          SelfieCam.resetBack();
-         target = new TextureTarget("Phone back camera", main.width, main.height, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
+         target = new TextureTarget("Phone back camera", main.width, main.height, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
       }
 
       valid = SelfieCam.renderBack(gr, delta, target, main.width, main.height, fov);

@@ -923,8 +923,8 @@ public final class CameraApp extends BaseApp {
    }
 
    private static boolean shiftDown() {
-      // 26.x: key state is read without a window handle
-      return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+      var window = Minecraft.getInstance().getWindow();
+      return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
    }
 
    @Override

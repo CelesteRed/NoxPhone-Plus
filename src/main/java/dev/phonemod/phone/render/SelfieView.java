@@ -2,9 +2,9 @@ package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.blaze3d.textures.FilterMode;
 import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.media.DynImage;
@@ -189,7 +189,7 @@ public final class SelfieView {
          }
 
          SelfieCam.resetSelfie();
-         target = new TextureTarget("Phone selfie", w, h, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
+         target = new TextureTarget("Phone selfie", w, h, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
          if (tex == null) {
             tex = new SelfieView.Tex();
             Minecraft.getInstance().getTextureManager().register(ID, tex);

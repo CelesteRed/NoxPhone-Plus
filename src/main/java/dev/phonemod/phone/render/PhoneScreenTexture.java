@@ -2,12 +2,12 @@ package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.GpuFormat;
 import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.api.App;
@@ -233,7 +233,7 @@ public final class PhoneScreenTexture extends AbstractTexture {
    private static RenderTarget target(boolean landscape, int w, int h) {
       RenderTarget t = landscape ? landscapeTarget : portraitTarget;
       if (t == null) {
-         t = new TextureTarget("Phone screen (" + (landscape ? "landscape" : "portrait") + ")", w, h, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+         t = new TextureTarget("Phone screen (" + (landscape ? "landscape" : "portrait") + ")", w, h, true, GpuFormat.RGBA8_UNORM);
          if (landscape) {
             landscapeTarget = t;
          } else {

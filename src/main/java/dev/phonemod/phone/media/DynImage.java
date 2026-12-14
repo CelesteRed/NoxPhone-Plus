@@ -2,7 +2,7 @@ package dev.phonemod.phone.media;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.blaze3d.textures.FilterMode;
 import dev.phonemod.phone.Ids;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;

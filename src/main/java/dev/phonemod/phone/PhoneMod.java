@@ -73,12 +73,12 @@ public final class PhoneMod implements ClientModInitializer {
    public void onInitializeClient() {
       if (!Boolean.getBoolean("phone.disable")) {
          Category cat = Category.register(Ids.of("phone"));
-         TALK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.talk", Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
-         PHONE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.toggle", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_K, cat));
-         USE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.use", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_J, cat));
-         CURSOR_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.cursor", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_LALT, cat));
-         POINTER_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.pointer", Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
-         LANDSCAPE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.landscape", Type.KEYBOARD, com.mojang.blaze3d.platform.InputConstants.KEY_O, cat));
+         TALK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.talk", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), cat));
+         PHONE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.toggle", Type.KEYSYM, com.mojang.blaze3d.platform.InputConstants.KEY_K, cat));
+         USE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.use", Type.KEYSYM, com.mojang.blaze3d.platform.InputConstants.KEY_J, cat));
+         CURSOR_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.cursor", Type.KEYSYM, com.mojang.blaze3d.platform.InputConstants.KEY_LALT, cat));
+         POINTER_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.pointer", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), cat));
+         LANDSCAPE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.phone.landscape", Type.KEYSYM, com.mojang.blaze3d.platform.InputConstants.KEY_O, cat));
          Phone p = Phone.get();
          p.register(new PhoneApp(false), false);
          p.register(new MessagesApp(), false);
@@ -205,7 +205,7 @@ public final class PhoneMod implements ClientModInitializer {
          App app = phone.current();
 
          for (int i = 0; i < HELD_KEYS.length; i++) {
-            boolean down = InputConstants.isKeyDown(HELD_KEYS[i]);
+            boolean down = InputConstants.isKeyDown(mc.getWindow(), HELD_KEYS[i]);
             int t = down ? ++heldTicks[i] : (heldTicks[i] = 0);
             boolean fire = t == 1 || t > REPEAT_DELAY && (t - REPEAT_DELAY - 1) % REPEAT_EVERY == 0;
             if (fire && app.wantsHeldKeys()) {
@@ -221,7 +221,7 @@ public final class PhoneMod implements ClientModInitializer {
                down = TALK_KEY.isDown();
             } else if (mc.gui.screen() instanceof PhoneScreen && !phone.current().typing()) {
                InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(TALK_KEY);
-               down = key.getType() == Type.KEYBOARD && InputConstants.isKeyDown(key.getValue());
+               down = key.getType() == Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow(), key.getValue());
             }
          }
          CallManager.get().press(down);
