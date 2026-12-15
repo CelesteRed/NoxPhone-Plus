@@ -25,6 +25,9 @@ public final class RelayClient {
    private volatile long connectionGeneration;
    private volatile boolean secureGroupCapability;
    public boolean secureGroups() { return connected() && secureGroupCapability; }
+   // The relay offers Instacraft reports (g_report) only when its welcome says plusReports.
+   private volatile boolean reportCapability;
+   public boolean reportsSupported() { return connected() && reportCapability; }
    private volatile CallUdp udp;
    private final java.util.Set<String> blockedCalls = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -113,6 +116,7 @@ public final class RelayClient {
       synchronized (this) {
          this.connectionGeneration++;
          this.secureGroupCapability = false;
+         this.reportCapability = false;
          this.wake = true;
          this.out = null;
          this.clearQueues();
@@ -316,6 +320,7 @@ public final class RelayClient {
                }
             } finally {
                this.out = null;
+               this.reportCapability = false;
                CallUdp link = udp;
                udp = null;
                if (link != null) link.close();
@@ -451,6 +456,7 @@ public final class RelayClient {
                      this.pingAt = this.lastPong = 0;
                      blockedCalls.clear();
                      this.secureGroupCapability = endpoint.tls() && ch.bool("onlineMode") && first.bool("plusGroupCalls");
+                     this.reportCapability = first.bool("plusReports");
                      this.sessionId++;
                      this.out = o;
                      this.setState(RelayClient.State.CONNECTED, endpoint.tls() ? "Connected · TLS" : "Connected · unencrypted");

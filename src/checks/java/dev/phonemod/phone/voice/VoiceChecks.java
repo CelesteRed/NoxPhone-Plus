@@ -114,6 +114,7 @@ public class VoiceChecks {
       dev.phonemod.lab.FixedGroupChecks.run();
       dev.phonemod.phone.net.MessageGuardChecks.run();
       dev.phonemod.phone.net.SnapChecks.run();
+      dev.phonemod.phone.net.GramReportChecks.run();
       dev.phonemod.phone.media.ReelChecks.run();
       dev.phonemod.phone.media.VideoArchiveChecks.run();
       dev.phonemod.phone.media.VideoFramePlanChecks.run();
