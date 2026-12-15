@@ -23,7 +23,28 @@ public record RelayEndpoint(String host, int port, boolean tls) {
       String host = uri.getHost().toLowerCase(Locale.ROOT);
       if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length()-1);
       if (host.contains("%")) throw new IllegalArgumentException("Scoped relay address is unsupported");
-      return new RelayEndpoint(host, port, "tls".equalsIgnoreCase(scheme));
+      boolean tls = "tls".equalsIgnoreCase(scheme);
+      if (uri.getPort() == -1) {
+         // the default relay's host without a port is the default relay: "nox.ender.best" means tls://nox.ender.best:25600
+         RelayEndpoint preset = preset(host);
+         if (preset != null && (!input.contains("://") || preset.tls == tls)) return preset;
+      }
+      return new RelayEndpoint(host, port, tls);
+   }
+
+   /** The default relay (Settings.defaultRelay) when it is on this host and names its port and transport; else null. */
+   private static RelayEndpoint preset(String host) {
+      String address = dev.phonemod.phone.data.Settings.defaultRelay();
+      if (address.isEmpty() || !address.contains("://")) return null;
+      try {
+         URI uri = URI.create(address);
+         String scheme = uri.getScheme();
+         if (uri.getPort() < 1 || uri.getPort() > 65535 || uri.getHost() == null || !uri.getHost().equalsIgnoreCase(host)
+             || (!"tcp".equalsIgnoreCase(scheme) && !"tls".equalsIgnoreCase(scheme))) return null;
+         return new RelayEndpoint(host, uri.getPort(), "tls".equalsIgnoreCase(scheme));
+      } catch (IllegalArgumentException invalid) {
+         return null;
+      }
    }
 
    /**

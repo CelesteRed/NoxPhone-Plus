@@ -1003,11 +1003,11 @@ public final class SettingsApp extends BaseApp {
       g.text(g.ellipsize(rc.stateText(), G.W - 32, 0.55F), 16.0F, this.y, rc.connected() ? -13577896 : Theme.sub(), 0.55F);
    }
 
-   /** Opens the relay address editor; with no relay chosen yet it starts from the default (community) relay. */
+   /** Opens the relay address editor; with no relay chosen yet it starts from the default (NoxPhone+) relay. */
    private void openRelay() {
       String current = Settings.get().relay;
       this.page = Page.RELAY;
-      this.relayField.text = current == null || current.isBlank() ? Settings.communityRelay() : current;
+      this.relayField.text = current == null || current.isBlank() ? Settings.defaultRelay() : current;
       this.relayField.focused = true;
       this.relayError = null;
    }
@@ -1039,7 +1039,7 @@ public final class SettingsApp extends BaseApp {
          this.relayField.focused = false;
       });
       this.button(g, "Use default", 10, y + 56, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
-         this.relayField.text = Settings.communityRelay();
+         this.relayField.text = Settings.defaultRelay();
          this.relayField.focused = true;
          relayError = null;
       });
@@ -1047,7 +1047,7 @@ public final class SettingsApp extends BaseApp {
       g.text(g.ellipsize(relayError == null ? rc.stateText() : relayError, G.W - 32, 0.6F), 16.0F, y + 81,
          relayError == null && rc.connected() ? -13577896 : Theme.sub(), 0.6F);
       int ty = y + 97;
-      for (String l : g.wrap("The default is the original community relay. Enter another relay's address to use that one instead, for example relay.example.net. An address without tls:// tries a verified TLS connection first, and uses the unencrypted legacy connection only if that relay does not offer TLS. Local only disables phone network features. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
+      for (String l : g.wrap("The default is the NoxPhone+ relay, nox.ender.best. Enter another relay's address to use that one instead, for example relay.example.net. An address without tls:// tries a verified TLS connection first, and uses the unencrypted legacy connection only if that relay does not offer TLS. Local only disables phone network features. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
          g.text(l, 16.0F, ty, Theme.sub(), 0.55F);
          ty += 8;
       }

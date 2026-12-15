@@ -359,8 +359,9 @@ public final class RelayClient {
       RelayEndpoint parsed = RelayEndpoint.parse(addr);
       String key = parsed.host() + ":" + parsed.port();
       // An address without tls:// or tcp:// tries verified TLS first, so "relay.example.net" reaches a TLS relay too. It
-      // uses the legacy transport only when the relay does not speak TLS, never after a certificate failure.
-      boolean automatic = RelayEndpoint.automatic(addr.trim()) && !LEGACY_RELAYS.contains(key);
+      // uses the legacy transport only when the relay does not speak TLS, never after a certificate failure. A host that
+      // names the default relay is already TLS and never falls back.
+      boolean automatic = RelayEndpoint.automatic(addr.trim()) && !parsed.tls() && !LEGACY_RELAYS.contains(key);
       RelayEndpoint endpoint = automatic ? parsed.secure() : parsed;
       Socket s = this.open(endpoint, generation);
       if (s == null) return;

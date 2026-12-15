@@ -24,11 +24,11 @@ public final class Settings {
 
    public String relayScope() { return relayScope; }
 
-   /** Short label for a relay address: the default (community) relay, or the address itself. */
+   /** Short label for a relay address: the default (NoxPhone+) relay, or the address itself. */
    public static String relayName(String address) {
       if (address == null || address.isBlank()) return "Not set";
-      String community = communityRelay();
-      if (!community.isEmpty() && dev.phonemod.phone.net.RelayEndpoint.same(address, community)) return "Default";
+      String preset = defaultRelay();
+      if (!preset.isEmpty() && dev.phonemod.phone.net.RelayEndpoint.same(address, preset)) return "Default";
       return address;
    }
 
@@ -280,16 +280,19 @@ public final class Settings {
       Json.writeAsync(file, this);
    }
 
-   private static final class Community {
-      static final String ADDRESS = readCommunityRelay();
+   private static final class Default {
+      static final String ADDRESS = readDefaultRelay();
    }
 
-   /** The original NoxPhone community relay: the default offered in Developer Options > Backend > Relay Address. */
-   public static String communityRelay() {
-      return Community.ADDRESS;
+   /**
+    * The NoxPhone+ relay (assets/phone/default_relay.txt): the default offered in Developer Options > Backend > Relay
+    * Address. Typing just its host name also reaches it (see RelayEndpoint.parse).
+    */
+   public static String defaultRelay() {
+      return Default.ADDRESS;
    }
 
-   private static String readCommunityRelay() {
+   private static String readDefaultRelay() {
       try {
          String var1;
          try (InputStream in = Settings.class.getResourceAsStream("/assets/phone/default_relay.txt")) {
