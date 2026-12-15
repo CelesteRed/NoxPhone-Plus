@@ -15,3 +15,7 @@ java -jar phone-relay.jar   # writes relay.properties and relay-data/ in the wor
 ```
 
 `java -jar phone-relay.jar cmd help` lists the admin commands. They talk to the running relay through its loopback-only admin socket.
+
+## Moderation
+
+With `dashboard-port` set in `relay.properties`, players can report Instacraft posts, stories and comments from their phone. Moderators then review reports on a website the relay serves on that loopback port, behind an HTTPS reverse proxy, and sign in with Discord. Without it, reporting is off and the relay behaves as upstream's. [MODERATION.md](MODERATION.md) has the rules, the settings (Discord application, moderator IDs, client secret through systemd's `LoadCredential=`) and the dashboard API.

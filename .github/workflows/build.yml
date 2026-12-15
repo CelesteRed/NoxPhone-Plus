@@ -30,3 +30,20 @@ jobs:
       - name: Calculate build hashes
         shell: pwsh
         run: Get-ChildItem "versions/${{ matrix.minecraft }}-fabric/build/libs/*.jar" | Get-FileHash -Algorithm SHA256 | Format-List
+  relay:
+    # The relay server (relay/), with its moderation and dashboard checks
+    name: Relay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Gradle runs on Java 25; the relay builds on Java 21
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Compile and run relay checks
+        run: ./gradlew --no-daemon --console=plain "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64" :relay:check :relay:jar
+      - name: Calculate build hash
+        run: sha256sum relay/build/libs/phone-relay.jar
