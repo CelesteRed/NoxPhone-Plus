@@ -44,7 +44,7 @@ A hidden comment is left out of `allComments` and of a post's `last` comments, a
 
 ## Phone protocol
 
-**Capability.** The relay's `welcome` message carries `"plusReports": true`. Phones show the Report action only when they get it, so nothing changes on relays without moderation.
+**Capability.** When moderation is on (`dashboard-port` is set), the relay's `welcome` message carries `"plusReports": true`. Phones show the Report action only when they get it, so nothing changes on relays without moderation.
 
 **Report:**
 
@@ -84,7 +84,7 @@ These go in `relay.properties`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `dashboard-port` | `0` (off) | Loopback port of the dashboard's HTTP server. nginx serves it over HTTPS. |
+| `dashboard-port` | `0` (off) | Loopback port of the dashboard's HTTP server. nginx serves it over HTTPS. While it's 0, moderation is off: no `plusReports`, `g_report` is ignored and nothing is held as evidence. |
 | `dashboard-url` | | Public address, e.g. `https://nox.ender.best`. Discord sends moderators back to `<dashboard-url>/auth/callback`. |
 | `discord-client-id` | | The Discord application's client ID. |
 | `moderators` | | Comma-separated Discord user IDs allowed in, e.g. `1057049596334977065`. |
@@ -161,6 +161,7 @@ A **person** is `{"uuid": "…", "name": "…", "rep": 0}`.
 - `hidden` is `null`, `"auto"` or `"removed"`.
 - `weight` is the current reputation of the open reporters, added up.
 - `exists` is false once the item is gone; `text` then comes from the report snapshots.
+- For a comment, `pics` and `video` describe the post it is on (`pics` is 0 once that post is gone).
 - `reports` holds only this item's open reports, oldest first.
 
 **Report:**

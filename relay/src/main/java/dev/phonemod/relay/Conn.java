@@ -213,6 +213,8 @@ final class Conn {
                w.addProperty("uuid", this.uuid);
                w.addProperty("name", this.name);
                w.addProperty("relayVersion", "1.10.2");
+               // phones show Report on Instacraft only for relays that take reports
+               if (this.relay.moderation != null) w.addProperty("plusReports", true);
                JsonArray contacts = new JsonArray();
 
                for (String c : this.relay.store.contacts(this.uuid)) {
@@ -379,6 +381,7 @@ final class Conn {
             case "g_share":
             case "g_clike":
             case "g_cpin":
+            case "g_report":
                this.relay.gram.handle(this, f);
                break;
             default:

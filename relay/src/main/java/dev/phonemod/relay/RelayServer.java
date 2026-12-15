@@ -30,6 +30,10 @@ public final class RelayServer {
     public final Store store;
     final Map<String, Conn> online = new ConcurrentHashMap<>();
     public Gram gram;
+    /** Instacraft reports and the moderation dashboard's data (relay/MODERATION.md); null unless dashboard-port is set */
+    Moderation moderation;
+    /** the moderation website, when main started it */
+    volatile Dashboard dashboard;
     final Backup backup;
     Snaps snaps;
     public Media media;
@@ -91,7 +95,26 @@ public final class RelayServer {
         console.setDaemon(true);
         console.start();
         Runtime.getRuntime().addShutdownHook(new Thread(r::stop));
-        r.run();
+        // the moderation website (dashboard-port in relay.properties; off by default)
+        if (r.moderation != null) {
+            try { r.dashboard = Dashboard.start(r.config, Path.of("."), r.moderation); } catch (Exception e) { System.err.println("[relay] dashboard didn't start: " + e); }
+        }
+        try {
+            r.run();
+        } catch (Throwable e) {
+            // e.g. the port is taken: exit so the service manager restarts us, instead of idling with the dashboard up
+            System.err.println("[relay] stopped: " + e);
+            r.stop();
+            System.exit(1);
+        } finally {
+            r.stopDashboard();
+        }
+    }
+
+    void stopDashboard() {
+        Dashboard d = dashboard;
+        dashboard = null;
+        if (d != null) try { d.stop(); } catch (Exception e) { System.err.println("[relay] dashboard stop failed: " + e); }
     }
 
     // ---------- moving to another host ----------
@@ -179,12 +202,17 @@ public final class RelayServer {
         store = new Store(base.resolve("relay-data").resolve("data.json"));
         media = new Media(this, base.resolve("relay-data"));
         gram = new Gram(this, base.resolve("relay-data"));
+        // moderation needs its website to decide reports: without dashboard-port, reports aren't taken at all
+        int dashboardPort;
+        try { dashboardPort = Integer.parseInt(config.getProperty("dashboard-port", "0").trim()); } catch (NumberFormatException e) { dashboardPort = 0; }
+        if (dashboardPort > 0) moderation = new Moderation(this, base.resolve("relay-data"));
         snaps = new Snaps(this, base.resolve("relay-data"));
         roles = new Roles(this, base.resolve("relay-data"));
         Thread saver = new Thread(() -> {
             while (!stopping) {
                 try { Thread.sleep(5 * 60_000L); } catch (InterruptedException e) { return; }
                 if (gram != null) gram.save();
+                if (moderation != null) moderation.save();
                 backup.sync();
             }
         }, "relay-backup");
@@ -196,6 +224,8 @@ public final class RelayServer {
 
     /** closes the listening socket and every connection */
     public void stop() {
+        // no decisions after the last save below
+        stopDashboard();
         stopping = true;
         if (udp != null) udp.stop();
         ServerSocket ss = serverSocket;
@@ -203,6 +233,7 @@ public final class RelayServer {
         for (Conn c : online.values()) { if (c.uuid != null) store.sessionEnd(c.uuid); c.close(); }
         store.close();
         if (gram != null) gram.save();
+        if (moderation != null) moderation.save();
         backup.sync();
     }
 

@@ -32,6 +32,12 @@ public final class Gram {
         public String pinned;
         public Set<String> likes = new HashSet<>();
         public List<Comment> comments = new ArrayList<>();
+        /** moderation (relay/MODERATION.md): null, "auto" (reputation threshold) or "removed" (a moderator); when and by whom */
+        public String hidden;
+        public long hiddenTs;
+        public String hiddenBy;
+        /** its owner deleted it while it had open reports: kept, hidden, until a moderator decides */
+        public boolean authorDeleted;
     }
 
     public static final class Comment {
@@ -40,12 +46,18 @@ public final class Gram {
         /** its own id (for likes and replies), the comment it answers, and who liked it */
         public String id, replyTo;
         public Set<String> likes = new HashSet<>();
+        /** moderation: null, "auto" or "removed"; when and by whom */
+        public String hidden;
+        public long hiddenTs;
+        public String hiddenBy;
     }
 
     /** something that happened to you: a like, comment, follow or share */
     public static final class Act {
         public String kind, from, name, id, text;
         public long ts;
+        /** the comment it's about, if any: its text isn't shown once it's hidden or gone */
+        public String cid;
     }
 
     public static final class Highlight {
@@ -69,8 +81,8 @@ public final class Gram {
     private static final long STORY_MS = 24 * 3600_000L;
     private final RelayServer relay;
     private final Path file, dir;
-    private Data data = new Data();
-    private boolean dirty;
+    Data data = new Data();
+    boolean dirty;
     private final Map<String, Long> lastPost = new HashMap<>();
     final int maxPosts, maxMb, cooldownS;
 
@@ -92,7 +104,8 @@ public final class Gram {
             try { Files.copy(file, file.resolveSibling("gram.json.broken-" + System.currentTimeMillis())); } catch (Exception ignored) {}
             try {
                 Data d = GSON.fromJson(Files.readString(relay.backup.file("relay-data/gram.json")), Data.class);
-                if (d != null) { data = d; System.out.println("[relay] gram: loaded the backup copy instead"); }
+                // written out at the next save, before the backup's good copy could be replaced by the broken file
+                if (d != null) { data = d; dirty = true; System.out.println("[relay] gram: loaded the backup copy instead"); }
             } catch (Exception ignored) {}
         }
         if (data.posts == null) data.posts = new LinkedHashMap<>();
@@ -125,7 +138,21 @@ public final class Gram {
     private Path img(String id) { return dir.resolve(id.replaceAll("[^0-9a-zA-Z-]", "") + ".jpg"); }
 
     /** the k-th photo of a post (0 = the first) */
-    private Path img(String id, int k) { return k <= 0 ? img(id) : dir.resolve(id.replaceAll("[^0-9a-zA-Z-]", "") + "_" + k + ".jpg"); }
+    Path img(String id, int k) { return k <= 0 ? img(id) : dir.resolve(id.replaceAll("[^0-9a-zA-Z-]", "") + "_" + k + ".jpg"); }
+
+    /** hidden by moderation, or deleted by its owner while reported: nobody sees it, its owner included */
+    static boolean shown(Post p) { return p != null && p.hidden == null && !p.authorDeleted; }
+
+    static boolean shown(Comment cm) { return cm != null && cm.hidden == null; }
+
+    /** a post players can see and act on, or null */
+    private Post visible(String id) {
+        Post p = id == null ? null : data.posts.get(id);
+        return shown(p) ? p : null;
+    }
+
+    /** kept for moderators: it has open reports (relay/MODERATION.md) */
+    private boolean held(Post p) { return relay.moderation != null && relay.moderation.holds(p.id); }
 
     // ---------- requests from phones ----------
 
@@ -139,7 +166,7 @@ public final class Gram {
                 Set<String> follows = data.following.getOrDefault(me, Set.of());
                 List<Post> list = new ArrayList<>();
                 for (Post p : data.posts.values())
-                    if (!p.story && (all || p.by.equals(me) || follows.contains(p.by))) list.add(p);
+                    if (!p.story && shown(p) && (all || p.by.equals(me) || follows.contains(p.by))) list.add(p);
                 list.sort((a, b) -> Long.compare(b.ts, a.ts));
                 long before = f.json().has("before") ? f.json().get("before").getAsLong() : Long.MAX_VALUE;
                 JsonArray arr = new JsonArray();
@@ -151,7 +178,7 @@ public final class Gram {
             }
             case "g_img" -> {
                 String id = f.str("id");
-                Post p = id == null ? null : data.posts.get(id);
+                Post p = visible(id);
                 if (p == null) return;
                 int k = f.json().has("idx") ? f.json().get("idx").getAsInt() : 0;
                 byte[] b;
@@ -162,7 +189,7 @@ public final class Gram {
                 c.send(o, b);
             }
             case "g_like" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p == null) return;
                 boolean on = !f.json().has("on") || f.json().get("on").getAsBoolean();
                 boolean changed = on ? p.likes.add(me) : p.likes.remove(me);
@@ -171,7 +198,7 @@ public final class Gram {
                 if (on && changed && !p.by.equals(me)) note(p.by, "like", c, p);
             }
             case "g_comment" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 String text = f.str("text");
                 if (p == null || text == null || text.isBlank()) return;
                 if (data.banned.contains(me)) { c.error("You can't comment on Gram."); return; }
@@ -189,7 +216,7 @@ public final class Gram {
                 if (parent != null && !parent.by.equals(me)) note(parent.by, "reply", c, p);
             }
             case "g_clike" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p == null) return;
                 Comment cm = findComment(p, f.str("cid"));
                 if (cm == null) return;
@@ -197,25 +224,28 @@ public final class Gram {
                 boolean changed = on ? cm.likes.add(me) : cm.likes.remove(me);
                 dirty = true;
                 sendPost(c, p);
-                if (on && changed && !cm.by.equals(me)) note(cm.by, "clike", c, p, cm.text);
+                if (on && changed && !cm.by.equals(me)) note(cm.by, "clike", c, p, cm);
             }
             case "g_cpin" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p == null || !p.by.equals(me)) return;
                 Comment cm = findComment(p, f.str("cid"));
                 p.pinned = cm == null ? null : cm.id;
                 dirty = true;
                 sendPost(c, p);
-                if (cm != null && !cm.by.equals(me)) note(cm.by, "cpin", c, p, cm.text);
+                if (cm != null && !cm.by.equals(me)) note(cm.by, "cpin", c, p, cm);
             }
             case "g_post_get" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p != null) sendPost(c, p);
             }
             case "g_delete" -> {
                 Post p = data.posts.get(String.valueOf(f.str("id")));
-                if (p != null && p.by.equals(me)) remove(p.id);
+                if (p == null || !p.by.equals(me)) return;
+                // reported: kept (hidden) as evidence until a moderator decides
+                if (held(p)) { p.authorDeleted = true; dirty = true; } else remove(p.id);
             }
+            case "g_report" -> { if (relay.moderation != null) relay.moderation.report(c, f); }
             case "g_follow" -> {
                 String who = f.str("uuid");
                 if (who == null || who.equals(me)) return;
@@ -234,7 +264,7 @@ public final class Gram {
                 List<Post> list = new ArrayList<>(data.posts.values());
                 list.sort(Comparator.comparingLong(p -> p.ts));
                 long nowS = System.currentTimeMillis();
-                for (Post p : list) if (p.story && nowS - p.ts <= STORY_MS && follows.contains(p.by)) by.computeIfAbsent(p.by, k -> new JsonArray()).add(meta(p, me));
+                for (Post p : list) if (p.story && shown(p) && nowS - p.ts <= STORY_MS && follows.contains(p.by)) by.computeIfAbsent(p.by, k -> new JsonArray()).add(meta(p, me));
                 JsonArray arr = new JsonArray();
                 for (var e : by.entrySet()) {
                     JsonObject u = new JsonObject();
@@ -256,8 +286,9 @@ public final class Gram {
                     j.addProperty("kind", a.kind);
                     j.addProperty("from", a.from);
                     j.addProperty("name", a.name);
-                    if (a.id != null && data.posts.containsKey(a.id)) j.addProperty("id", a.id);
-                    if (a.text != null) j.addProperty("text", a.text);
+                    if (a.id != null && shown(data.posts.get(a.id))) j.addProperty("id", a.id);
+                    Post ap = a.id == null ? null : data.posts.get(a.id);
+                    if (a.text != null && (a.cid == null || ap != null && findComment(ap, a.cid) != null)) j.addProperty("text", a.text);
                     j.addProperty("ts", a.ts);
                     j.addProperty("followBack", data.following.getOrDefault(me, Set.of()).contains(a.from));
                     arr.add(j);
@@ -276,7 +307,7 @@ public final class Gram {
                 profile(c, me);
             }
             case "g_hl_add" -> {
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p == null || !p.by.equals(me) || !p.story) return;
                 String title = f.str("title");
                 title = title == null || title.isBlank() ? "Highlights" : title.trim();
@@ -309,7 +340,7 @@ public final class Gram {
             }
             case "g_share" -> {
                 // a post sent to someone in a message: tell the post's owner, like Instagram does
-                Post p = data.posts.get(String.valueOf(f.str("id")));
+                Post p = visible(f.str("id"));
                 if (p != null && !p.by.equals(me)) note(p.by, "share", c, p);
             }
             case "g_search" -> {
@@ -377,13 +408,14 @@ public final class Gram {
         data.posts.put(p.id, p);
         // a player's oldest posts go when they have too many; the oldest of all when space runs out
         List<Post> mine = new ArrayList<>();
-        for (Post x : data.posts.values()) if (x.by.equals(me) && !x.story) mine.add(x);
+        // posts kept as evidence (open reports) never go to make room
+        for (Post x : data.posts.values()) if (x.by.equals(me) && !x.story && !held(x)) mine.add(x);
         mine.sort(Comparator.comparingLong(x -> x.ts));
         while (mine.size() > maxPosts) remove(mine.remove(0).id);
         long total = 0;
         for (Post x : data.posts.values()) total += x.bytes;
         Iterator<Post> it = new ArrayList<>(data.posts.values()).iterator();
-        while (total > maxMb * 1024L * 1024L && it.hasNext()) { Post x = it.next(); total -= x.bytes; remove(x.id); }
+        while (total > maxMb * 1024L * 1024L && it.hasNext()) { Post x = it.next(); if (held(x)) continue; total -= x.bytes; remove(x.id); }
         dirty = true;
         JsonObject ok = Conn.msg("g_posted");
         ok.add("post", meta(p, me));
@@ -393,7 +425,8 @@ public final class Gram {
     private void expireStories() {
         long now = System.currentTimeMillis();
         List<String> old = new ArrayList<>();
-        for (Post p : data.posts.values()) if (p.story && !p.hl && now - p.ts > STORY_MS) old.add(p.id);
+        // a reported story stays until a moderator decides
+        for (Post p : data.posts.values()) if (p.story && !p.hl && now - p.ts > STORY_MS && !held(p)) old.add(p.id);
         for (String id : old) remove(id);
     }
 
@@ -406,6 +439,12 @@ public final class Gram {
         for (List<Highlight> hs : data.highlights.values()) hs.removeIf(h -> h.items.isEmpty());
         dirty = true;
         return true;
+    }
+
+    /** a video of a post players can't see (hidden, or deleted by its owner while reported): phones get it as missing */
+    synchronized boolean videoHidden(String media) {
+        for (Post p : data.posts.values()) if (media.equals(p.video) && !shown(p)) return true;
+        return false;
     }
 
     /** admin: removes every post by a player; returns how many */
@@ -444,7 +483,7 @@ public final class Gram {
             hj.addProperty("id", h.id);
             hj.addProperty("title", h.title);
             JsonArray items = new JsonArray();
-            for (String pid : h.items) { Post hp = data.posts.get(pid); if (hp != null) items.add(meta(hp, me)); }
+            for (String pid : h.items) { Post hp = data.posts.get(pid); if (shown(hp)) items.add(meta(hp, me)); }
             if (items.isEmpty()) continue;
             hj.add("items", items);
             hls.add(hj);
@@ -452,7 +491,7 @@ public final class Gram {
         o.add("highlights", hls);
         JsonArray arr = new JsonArray();
         List<Post> list = new ArrayList<>();
-        for (Post p : data.posts.values()) if (p.by.equals(who) && !p.story) list.add(p);
+        for (Post p : data.posts.values()) if (p.by.equals(who) && !p.story && shown(p)) list.add(p);
         list.sort((a, b) -> Long.compare(b.ts, a.ts));
         for (Post p : list) arr.add(meta(p, me));
         o.add("posts", arr);
@@ -462,14 +501,15 @@ public final class Gram {
     /** for /phonerelay whois: posts, followers, following */
     public synchronized int[] stats(String who) {
         int posts = 0, followers = 0;
-        for (Post p : data.posts.values()) if (p.by.equals(who) && !p.story) posts++;
+        for (Post p : data.posts.values()) if (p.by.equals(who) && !p.story && shown(p)) posts++;
         for (var e : data.following.entrySet()) if (e.getValue().contains(who)) followers++;
         return new int[]{posts, followers, data.following.getOrDefault(who, Set.of()).size()};
     }
 
+    /** a comment players can see (a hidden one can't be liked, pinned or answered) */
     private static Comment findComment(Post p, String id) {
         if (id == null) return null;
-        for (Comment cm : p.comments) if (id.equals(cm.id)) return cm;
+        for (Comment cm : p.comments) if (id.equals(cm.id) && shown(cm)) return cm;
         return null;
     }
 
@@ -478,6 +518,7 @@ public final class Gram {
         JsonObject m = meta(p, c.uuid);
         JsonArray cs = new JsonArray();
         for (Comment cm : p.comments) {
+            if (!shown(cm)) continue;
             JsonObject j = new JsonObject();
             j.addProperty("by", cm.by);
             j.addProperty("name", cm.name);
@@ -507,10 +548,12 @@ public final class Gram {
         if (p.pics > 1) o.addProperty("pics", p.pics);
         o.addProperty("likes", p.likes.size());
         o.addProperty("liked", p.likes.contains(me));
-        o.addProperty("comments", p.comments.size());
+        List<Comment> cs = new ArrayList<>();
+        for (Comment cm : p.comments) if (shown(cm)) cs.add(cm);
+        o.addProperty("comments", cs.size());
         JsonArray last = new JsonArray();
-        for (int i = Math.max(0, p.comments.size() - 2); i < p.comments.size(); i++) {
-            Comment cm = p.comments.get(i);
+        for (int i = Math.max(0, cs.size() - 2); i < cs.size(); i++) {
+            Comment cm = cs.get(i);
             JsonObject j = new JsonObject();
             j.addProperty("name", cm.name);
             j.addProperty("text", cm.text);
@@ -523,15 +566,19 @@ public final class Gram {
     /** tells someone (if they're online) about a like / comment / follow */
     private void note(String to, String kind, Conn from, Post p) { note(to, kind, from, p, null); }
 
-    private void note(String to, String kind, Conn from, Post p, String about) {
+    private void note(String to, String kind, Conn from, Post p, Comment about) {
         Act a = new Act();
         a.kind = kind;
         a.from = from.uuid;
         a.name = from.name;
         a.id = p == null ? null : p.id;
         a.ts = System.currentTimeMillis();
-        if ((kind.equals("comment") || kind.equals("reply")) && p != null && !p.comments.isEmpty()) a.text = p.comments.get(p.comments.size() - 1).text;
-        if (about != null) a.text = about;
+        if ((kind.equals("comment") || kind.equals("reply")) && p != null && !p.comments.isEmpty()) {
+            Comment last = p.comments.get(p.comments.size() - 1);
+            a.text = last.text;
+            a.cid = last.id;
+        }
+        if (about != null) { a.text = about.text; a.cid = about.id; }
         List<Act> acts = data.activity.computeIfAbsent(to, k -> new ArrayList<>());
         // a like taken back and given again doesn't pile up
         acts.removeIf(x -> x.kind.equals(kind) && x.from.equals(a.from) && Objects.equals(x.id, a.id) && Objects.equals(x.text, a.text) && !kind.equals("comment") && !kind.equals("reply"));

@@ -32,7 +32,9 @@ public final class Help {
         new Group("Instacraft moderation", "instacraft", List.of(
             new Cmd("deletepost", "deletepost <post id>", "remove one post", "deletepost 1a2b3c"),
             new Cmd("clearposts", "clearposts <player>", "remove all of a player's posts", "clearposts Steve"),
-            new Cmd("gramban", "gramban <player>", "stop a player posting and commenting (run again to allow)", "gramban Steve"))),
+            new Cmd("gramban", "gramban <player>", "stop a player posting and commenting (run again to allow)", "gramban Steve"),
+            new Cmd("reports", "reports", "posts, stories and comments players reported, escalated first", "reports"),
+            new Cmd("rep", "rep <player>", "a player's report reputation: taken down, false, open", "rep Steve"))),
         new Group("Relay", "relay", List.of(
             new Cmd("moveto", "moveto <host:port>", "send every phone to a new relay, e.g. after moving to Oracle ('off' to undo)", "moveto 123.45.67.89:25590"),
             new Cmd("help", "help [topic or command]", "this list, or the details of one part", "help roles")))

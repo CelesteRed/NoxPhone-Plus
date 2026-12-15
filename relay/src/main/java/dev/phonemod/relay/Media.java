@@ -14,10 +14,12 @@ import java.util.*;
  */
 public final class Media {
     static final int CHUNK = 512 * 1024;
+    private final RelayServer relay;
     private final Path dir;
     final long maxVideo, maxTotal;
 
     Media(RelayServer relay, Path dataDir) {
+        this.relay = relay;
         this.dir = dataDir.resolve("media");
         maxVideo = Long.parseLong(relay.config.getProperty("max-video-mb", "16").trim()) * 1024 * 1024;
         maxTotal = Long.parseLong(relay.config.getProperty("media-max-mb", "2000").trim()) * 1024 * 1024;
@@ -67,7 +69,11 @@ public final class Media {
         String id = f.str("id");
         if (id == null) return;
         byte[] b;
-        try { b = Files.readAllBytes(file(id)); } catch (Exception e) {
+        // the video of a post moderation hid is as good as gone
+        try {
+            if (relay.gram != null && relay.gram.videoHidden(id)) throw new java.io.FileNotFoundException(id);
+            b = Files.readAllBytes(file(id));
+        } catch (Exception e) {
             JsonObject o = Conn.msg("media");
             o.addProperty("id", id);
             o.addProperty("missing", true);

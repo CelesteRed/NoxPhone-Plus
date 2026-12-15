@@ -29,6 +29,11 @@ public final class Admin {
             return;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("online")) { online(relay, out); return; }
+        if (args.length >= 1 && (args[0].equalsIgnoreCase("reports") || args[0].equalsIgnoreCase("rep"))) {
+            if (relay.moderation == null) out.accept("Instacraft reports are off: set dashboard-port in relay.properties to take them.");
+            else relay.moderation.command(args, out);
+            return;
+        }
         if (args.length >= 1 && Activity.handles(args[0])) { Activity.run(relay, args, out); return; }
         if (args.length >= 1 && (args[0].equalsIgnoreCase("users") || args[0].equalsIgnoreCase("search"))) {
             boolean pageOnly = args.length == 2 && args[1].matches("\\d+");
