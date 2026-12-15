@@ -35,3 +35,6 @@ stonecutter {
 }
 
 rootProject.name = "noxphone-fork"
+
+// The relay server the phones connect to (relay/README.md); not a Minecraft version node
+include("relay")
