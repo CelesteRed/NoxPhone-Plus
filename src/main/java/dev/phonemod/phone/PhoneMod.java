@@ -98,6 +98,7 @@ public final class PhoneMod implements ClientModInitializer {
          p.register(new CalculatorApp(), true);
          p.register(new TasksApp(), true);
          p.register(new dev.phonemod.phone.apps.VideosApp(), false);
+         p.register(new dev.phonemod.phone.apps.TikTokApp(), false);
          p.register(new dev.phonemod.phone.apps.DiscordApp(), true);
          p.register(new StatsApp(), true);
          p.register(new WaypointsApp(), true);
@@ -116,6 +117,7 @@ public final class PhoneMod implements ClientModInitializer {
             CallManager.get().relayLost();
             Settings.internet().cancel();
             dev.phonemod.phone.web.Web.closeExisting();
+            dev.phonemod.phone.apps.TikTokApp.quit();
          });
          ClientTickEvents.END_CLIENT_TICK.register(PhoneMod::tick);
          HudElementRegistry.addLast(Ids.of("phone"), g -> renderHud(g, dev.phonemod.phone.render.PhoneScreenTexture.delta));
@@ -140,6 +142,7 @@ public final class PhoneMod implements ClientModInitializer {
    private static void tick(Minecraft mc) {
       Phone phone = Phone.get();
       ClockApp.globalTick();
+      dev.phonemod.phone.apps.TikTokApp.globalTick();
       Flashlight.tick();
       if (phone.inWorld()) {
          wasInWorld = true;

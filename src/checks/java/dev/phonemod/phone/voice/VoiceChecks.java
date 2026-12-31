@@ -106,6 +106,8 @@ public class VoiceChecks {
       dev.phonemod.phone.apps.StatsChecks.run();
       dev.phonemod.phone.apps.WaypointsChecks.run();
       dev.phonemod.phone.web.BrowserChecks.run();
+      dev.phonemod.phone.web.HiddenBrowserChecks.run();
+      dev.phonemod.phone.apps.TikTokChecks.run();
       dev.phonemod.phone.net.NetworkChecks.run();
       dev.phonemod.phone.net.RelayEndpointChecks.run();
       dev.phonemod.phone.media.RemoteFetchChecks.run();

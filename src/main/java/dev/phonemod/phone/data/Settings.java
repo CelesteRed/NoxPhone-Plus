@@ -65,6 +65,8 @@ public final class Settings {
    public boolean cameraSounds = true;
    public boolean videoAudio = true;
    public boolean blockYouTubeAds = true;
+   /** the player agreed that the TikTok app runs their Chrome or Edge in the background */
+   public boolean tiktokBrowser;
    public int cameraTimer;
    public int cameraZoom = 1;
    public int videoPreset = 2;
