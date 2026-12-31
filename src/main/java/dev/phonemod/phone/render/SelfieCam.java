@@ -1,8 +1,14 @@
 package dev.phonemod.phone.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.mixin.CameraAccessor;
@@ -10,10 +16,14 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector4f;
+import java.util.Optional;
 
 public final class SelfieCam {
    public static float FOV = 80.0F;
@@ -61,6 +71,20 @@ public final class SelfieCam {
    }
 
    private static long lastBack;
+   /**
+    * Copies the colour of a world pass and forces alpha to 1. The world target's alpha is never shown on the
+    * main screen, so vanilla and sky mods leave it meaningless: whatever the clear writes, stars and the
+    * sun/moon overwrite it with their brightness, and custom skyboxes write colour only. Sampled through the
+    * translucent GUI pipeline those pixels went see-through, showing dark "stars" and a dark horizon band.
+    */
+   private static final RenderPipeline OPAQUE_COPY = RenderPipeline.builder()
+      .withLocation(Ids.of("pipeline/camera_opaque_copy"))
+      .withVertexShader("core/screentriangle")
+      .withFragmentShader("core/blit_screen")
+      .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+      .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_COLOR))
+      .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+      .build();
 
    public static float focusAmount() {
       float f = Phone.get().focus;
@@ -120,13 +144,23 @@ public final class SelfieCam {
             }
 
             RenderTarget main = mc.gameRenderer.mainRenderTarget();
-            CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
-            enc.copyTextureToTexture(main.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
-            enc.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), main.getDepthTexture(), 1.0);
+            copyOpaque(main, target);
+            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(main.getColorTexture(), new Vector4f(0.0F, 0.0F, 0.0F, 0.0F), main.getDepthTexture(), 1.0);
             return true;
          }
       } else {
          return false;
+      }
+   }
+
+   private static void copyOpaque(RenderTarget main, RenderTarget target) {
+      CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+      // the clear supplies the opaque alpha; the pipeline then writes colour only
+      try (RenderPass pass = enc.createRenderPass(() -> "Phone camera copy", RenderPassLayouts.COLOR_ONLY, target.getColorTextureView(), Optional.of(new Vector4f(0.0F, 0.0F, 0.0F, 1.0F)))) {
+         pass.setPipeline(RenderSystem.getCompiledPipeline(OPAQUE_COPY, pass.activeSubpass()));
+         RenderSystem.bindDefaultUniforms(pass);
+         pass.setUniform("InSampler", main.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+         pass.draw(3, 1, 0, 0);
       }
    }
 
@@ -275,9 +309,8 @@ public final class SelfieCam {
             }
 
             RenderTarget var49 = mc.gameRenderer.mainRenderTarget();
-            CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
-            enc.copyTextureToTexture(var49.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, pw, ph);
-            enc.clearColorAndDepthTextures(var49.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 0.0F), var49.getDepthTexture(), 1.0);
+            copyOpaque(var49, target);
+            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(var49.getColorTexture(), new Vector4f(0.0F, 0.0F, 0.0F, 0.0F), var49.getDepthTexture(), 1.0);
             return true;
          }
       } else {
