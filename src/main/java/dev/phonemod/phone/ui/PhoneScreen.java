@@ -108,26 +108,16 @@ public final class PhoneScreen extends Screen {
    }
 
    /**
-    * The game's mouse buttons (SDL since 26.x: 1 left, 2 middle, 3 right, 4/5 side) as the phone's apps
-    * count them (0 left, 1 right, 2 middle, 3/4 side).
+    * The game's mouse buttons as the phone's apps count them (0 left, 1 right, 2 middle, 3/4 side).
+    * 26.2 counts them the same way; 26.3 moved to SDL, which starts at 1.
     */
    public static int appButton(int button) {
-      return switch (button) {
-         case 1 -> 0;
-         case 3 -> 1;
-         case 2 -> 2;
-         default -> button - 1;
-      };
+      return button;
    }
 
    /** the reverse of {@link #appButton}: a phone app's button number as the game's own */
    public static int gameButton(int button) {
-      return switch (button) {
-         case 0 -> 1;
-         case 1 -> 3;
-         case 2 -> 2;
-         default -> button + 1;
-      };
+      return button;
    }
 
    private App app() {
